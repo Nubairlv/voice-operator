@@ -3,7 +3,7 @@ import AppKit
 // temporary CLI entry for testing the core: VoiceOperator --cli "go to first tab" [--dry]
 let args = CommandLine.arguments
 if args.count > 2 && args[1] == "--cli" {
-    let p = Pipeline.shared; p.dry = args.contains("--dry"); p.confirm = { _ in false }
+    let p = Pipeline.shared; p.dry = args.contains("--dry"); p.confirm = { _ in let m = ProcessInfo.processInfo.environment["VO_TEST_CONFIRM"]; if m == "steal" { let o = Process(); o.launchPath = "/usr/bin/osascript"; o.arguments = ["-e", "tell application \"Calculator\" to activate"]; try? o.run(); o.waitUntilExit(); Thread.sleep(forTimeInterval: 0.8); print("front during confirm:", Actuators.frontApp()) }; return m == "1" || m == "steal" }   // test hook: auto-answer the confirm prompt
     let t = Task { _ = await p.handle(args[2]); exit(0) }; _ = t
     RunLoop.main.run()
 }

@@ -17,7 +17,7 @@ final class LocalWhisper {
         guard FileManager.default.fileExists(atPath: m) else { throw AIError.msg("choose a whisper model in Settings > Models") }
         let p = Process(); p.executableURL = URL(fileURLWithPath: bin); p.arguments = ["-m", m, "--host", "127.0.0.1", "--port", "\(port)", "-l", "en", "-t", "4"]
         p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice; try p.run(); proc = p; model = m
-        for _ in 0..<80 { if await up() { DispatchQueue.global().async { while let q = self.proc, q.isRunning { Thread.sleep(forTimeInterval: 10); if Date().timeIntervalSince(self.last) > 300 { q.terminate() } } }; return }; try await Task.sleep(nanoseconds: 300_000_000) }
+        for _ in 0..<80 { if await up() { DispatchQueue.global().async { while let q = self.proc, q.isRunning { Thread.sleep(forTimeInterval: 10); if Date().timeIntervalSince(self.last) > 300 && !HandsFree.shared.on { q.terminate() } } }; return }; try await Task.sleep(nanoseconds: 300_000_000) }
         throw AIError.msg("whisper server did not start")
     }
     func stop() { proc?.terminate() }
@@ -44,7 +44,7 @@ final class LocalWhisper {
         let pcm = try LocalWhisper.convert(wav)
         let b = UUID().uuidString; var body = Data()
         func f(_ n: String, _ v: String) { body.append("--\(b)\r\nContent-Disposition: form-data; name=\"\(n)\"\r\n\r\n\(v)\r\n".data(using: .utf8)!) }
-        f("response_format", "json"); f("language", "en"); f("temperature", "0"); f("prompt", hints.prefix(25).joined(separator: ", "))
+        f("response_format", "json"); f("language", "en"); f("temperature", "0"); if !hints.isEmpty { f("prompt", hints.prefix(25).joined(separator: ", ")) }
         body.append("--\(b)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.wav\"\r\nContent-Type: audio/wav\r\n\r\n".data(using: .utf8)!)
         body.append(try Data(contentsOf: pcm)); body.append("\r\n--\(b)--\r\n".data(using: .utf8)!)
         var r = URLRequest(url: URL(string: "http://127.0.0.1:\(port)/inference")!); r.httpMethod = "POST"; r.httpBody = body; r.timeoutInterval = 40

@@ -23,7 +23,7 @@ final class Activity: ObservableObject {
 
 // MARK: - Voice (home)
 struct VoiceView: View {
-    @ObservedObject var s = Settings.shared; @ObservedObject var a = Activity.shared; @ObservedObject var c = ModelCenter.shared
+    @ObservedObject var s = Settings.shared; @ObservedObject var a = Activity.shared; @ObservedObject var c = ModelCenter.shared; @ObservedObject var hf = HandsFree.shared
     @State var tick = 0; @State var typed = ""; @State var dry = false; @State var killed = Kill.on
     var axOK: Bool { AX.trusted }; var micOK: Bool { AVCaptureDevice.authorizationStatus(for: .audio) == .authorized }
     var hotkey: String { (s.hotkeyMods.split(separator: "+").map { ["control": "⌃", "option": "⌥", "command": "⌘", "shift": "⇧"][String($0)] ?? "" }.joined()) + s.hotkeyKey.capitalized }
@@ -45,12 +45,14 @@ struct VoiceView: View {
     var status: some View {
         let (color, title, sub): (Color, String, String) = killed ? (.red, "Stopped", "Nothing will be done until you resume.") :
             !axOK || !micOK ? (.orange, "Needs permission", "Grant the items below to start.") :
+            hf.on ? (.purple, a.phase == "working" ? "Hands-free · working…" : "Hands-free · listening", "Just keep talking, one command at a time. Say “stop listening” to end.") :
             a.phase == "listening" ? (.blue, "Listening…", "Release the key when you're done.") :
-            a.phase == "thinking" ? (.blue, "Working…", "") : (.green, "Ready", "Hold \(hotkey) and speak.")
+            a.phase == "thinking" ? (.blue, "Working…", "") : (.green, "Ready", "Hold \(hotkey) and speak, or tap it once for hands-free.")
         return HStack(spacing: 12) {
             Circle().fill(color).frame(width: 14, height: 14)
             VStack(alignment: .leading, spacing: 2) { Text(title).font(.title3.weight(.semibold)); if !sub.isEmpty { Text(sub).font(.callout).foregroundColor(.secondary) } }
             Spacer()
+            if !killed { Button(hf.on ? "End hands-free" : "Start hands-free") { hf.toggle() }.disabled(!axOK || !micOK) }
             Button(killed ? "Resume" : "Stop everything") { Kill.set(!killed); killed = Kill.on }.tint(killed ? .green : .red)
         }
     }

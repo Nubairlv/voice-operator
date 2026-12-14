@@ -28,7 +28,7 @@ final class Recorder {
         return st == noErr ? nil : "hotkey registration failed (\(st)) — another app may own this combination"
     }
     func start() {
-        if recording || Kill.on { return }
+        if recording || Kill.on || HandsFree.shared.on { return }
         try? FileManager.default.removeItem(at: wav)
         let input = engine.inputNode; let fmt = input.outputFormat(forBus: 0)
         guard fmt.sampleRate > 0, let f = try? AVAudioFile(forWriting: wav, settings: fmt.settings) else { sound("Basso"); return }
@@ -41,6 +41,7 @@ final class Recorder {
     func stop() {
         guard recording else { return }
         recording = false; guardTimer?.invalidate(); engine.inputNode.removeTap(onBus: 0); engine.stop(); file = nil
+        if Date().timeIntervalSince(started) < 0.3 { onPhase?("idle"); DispatchQueue.main.async { HandsFree.shared.toggle() }; return }   // quick tap = hands-free on/off
         if Date().timeIntervalSince(started) < 0.4 { sound("Basso"); onPhase?("idle"); return }
         onPhase?("thinking"); onFinished?(wav)
     }

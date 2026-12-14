@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    var item: NSStatusItem!; var win: NSWindow?; let s = Settings.shared; var killItem: NSMenuItem!; var hotkeyNote = ""
+    var item: NSStatusItem!; var win: NSWindow?; let s = Settings.shared; var killItem: NSMenuItem!; var hfItem: NSMenuItem!; var hotkeyNote = ""
 
     static func ask(_ title: String, _ info: String, ok: String = "Allow", timeout: TimeInterval = 25) -> Bool {
         var result = false
@@ -19,11 +19,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ n: Notification) {
+        autoHF()
         NSApp.setActivationPolicy(.accessory)
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.title = "🎙"
         let m = NSMenu()
         let hd = m.addItem(withTitle: "Open Voice Operator", action: #selector(openSettings), keyEquivalent: "o"); hd.target = self
+        hfItem = NSMenuItem(title: "Hands-free mode", action: #selector(toggleHF), keyEquivalent: "h"); hfItem.target = self; m.addItem(hfItem)
+        HandsFree.shared.onChange = { [weak self] on in DispatchQueue.main.async { self?.hfItem.state = on ? .on : .off; self?.refreshKill() } }
         killItem = NSMenuItem(title: "Stop everything", action: #selector(toggleKill), keyEquivalent: "k"); killItem.target = self; m.addItem(killItem)
                 m.addItem(.separator()); m.addItem(withTitle: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = m; refreshKill()
@@ -50,8 +53,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Recorder.shared.sound(!r.isEmpty && r.allSatisfy({ $0 == "ok" }) ? "Tink" : "Pop")
         } catch { ActionLog.write(["action": "stt", "status": "error", "detail": String(describing: error).prefix(100).description]); Activity.shared.begin("(couldn't transcribe)"); Activity.shared.add("\(error.localizedDescription)"); Activity.shared.finish([]); Recorder.shared.sound("Basso"); DispatchQueue.main.async { Activity.shared.phase = "idle" } }
     }
-    @objc func toggleKill() { Kill.set(!Kill.on); refreshKill() }
-    func refreshKill() { killItem.state = Kill.on ? .on : .off; item.button?.title = Kill.on ? "⛔️" : "🎙" }
+    @objc func toggleKill() {
+        if !Kill.on { HandsFree.shared.stop("kill switch") }; Kill.set(!Kill.on); refreshKill() }
+    func autoHF() { if ProcessInfo.processInfo.environment["VO_AUTOHF"] == "1" { DispatchQueue.main.asyncAfter(deadline: .now() + 3) { HandsFree.shared.start() } } }
+    @objc func toggleHF() { HandsFree.shared.toggle() }
+    func refreshKill() { killItem.state = Kill.on ? .on : .off; item.button?.title = Kill.on ? "⛔️" : (HandsFree.shared.on ? "🔴" : "🎙") }
     @objc func openSettings() {
         if win == nil { win = NSWindow(contentViewController: NSHostingController(rootView: RootView())); win?.title = "Voice Operator"; win?.styleMask = [.titled, .closable]; win?.isReleasedWhenClosed = false }
         NSApp.activate(ignoringOtherApps: true); win?.makeKeyAndOrderFront(nil)
