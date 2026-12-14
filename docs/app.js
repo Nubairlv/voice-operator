@@ -44,23 +44,6 @@ $$(".reveal").forEach((el, i) => { el.style.transitionDelay = (i % 3) * 80 + "ms
 $$(".copy").forEach(b => b.addEventListener("click", () => { navigator.clipboard.writeText($("#" + b.dataset.copy).innerText); b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1300); }));
 (function flow() { const ns = $$("#flow .node"); let i = 0; if (reduce) return; setInterval(() => { ns.forEach(n => n.classList.remove("lit")); ns[i++ % ns.length].classList.add("lit"); }, 1000); })();
 
-/* ---------- what you can say ---------- */
-const SAY = {
-  "Browsers": [["go to the third tab", "switch by position"], ["go to youtube", "tab by title or address, else opens the site"], ["switch to the gmail tab", ""], ["next tab / previous tab / last tab", ""], ["new tab", ""], ["close this tab", "not available in hands-free"], ["reload · go back · go forward", "Chromium browsers"]],
-  "Any app": [["go to the first tab", "tab strip of whatever is in front"], ["click sign in", "a button, link or field by its label"], ["zoom in", "finds the menu item"], ["type hello in the search box then press enter", "finds the field first"], ["press command t", "plain key presses"], ["scroll down", ""], ["open brave · switch to notes", "tolerates mishearings"], ["open my downloads", "folders and files"]],
-  "Finder": [["new finder window", ""], ["make a folder called reports", "in the front window"], ["move this to the trash", "asks first", "ask"], ["empty the trash", "asks first", "ask"]],
-  "Notes": [["take a note that the invoice is due Friday", ""], ["new note called ideas saying try packs", ""], ["find my note about taxes", ""]],
-  "Calendar": [["what's on my calendar today", "read-only"], ["what do i have tomorrow", ""], ["what's my next meeting", ""]],
-  "Music": [["pause the music", ""], ["next song · previous song", ""], ["what's playing", ""], ["play despacito in music", "searches your library"]],
-  "Mail": [["how many unread emails", ""], ["read my latest email", "sender and subject"], ["write an email to jane at example dot com about lunch", "opens a draft, never sends"], ["check my mail", ""]],
-  "Hands-free": [["(tap the key once)", "mic stays open"], ["…then keep talking, one command at a time", "queued in order"], ["stop listening", "ends it"]]
-};
-(function say() {
-  const tabs = $("#sayTabs"), panel = $("#sayPanel");
-  function show(k) { $$("button", tabs).forEach(b => b.classList.toggle("on", b.textContent === k)); panel.innerHTML = SAY[k].map(([p, n, t]) => `<div class="say"><q>${p}</q><span>${t ? `<span class="tag ${t}">asks first</span> ` : ""}${t ? "" : n}</span></div>`).join(""); }
-  Object.keys(SAY).forEach(k => { const b = document.createElement("button"); b.textContent = k; b.onclick = () => show(k); tabs.appendChild(b); }); show("Browsers");
-})();
-
 /* ---------- illustrative demo player ---------- */
 (function player() {
   const wave = $("#wave"), heard = $("#heard"), steps = $("#steps"), stage = $("#stage"), dot = $("#dot"), stT = $("#stTitle"), stS = $("#stSub"), scn = $("#scenes");

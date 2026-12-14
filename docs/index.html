@@ -11,10 +11,7 @@
 <body>
 <header class="nav" id="top">
   <a class="brand" href="#top"><img src="icon.png" alt="" width="28" height="28"><span>Voice Operator</span></a>
-  <nav>
-    <a href="#demo">Demo</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#say">What you can say</a><a href="#safety">Safety</a><a href="#extend">Add your own</a><a href="#start">Get started</a>
-    <a class="btn small" href="https://github.com/Nubairlv/voice-operator">GitHub</a>
-  </nav>
+  <nav><a href="#demo">Demo</a><a href="#features">Features</a><a href="#extend">Add your own</a><a href="#start">Get started</a><a class="btn small" href="https://github.com/Nubairlv/voice-operator">GitHub</a></nav>
 </header>
 
 <section class="hero">
@@ -22,18 +19,14 @@
   <div class="hero-text">
     <p class="eyebrow">Open source · MIT · runs on your Mac</p>
     <h1>Say it. <span class="grad">Your Mac does it.</span></h1>
-    <p class="lead">Hold a key (or go hands-free) and tell your Mac what you want. Voice Operator listens locally, understands what is on your screen, and operates the app in front of you: switch tabs, press buttons, open apps, create folders, read your calendar. Anything risky asks first.</p>
-    <div class="cta">
-      <a class="btn primary" href="#start">Get started</a>
-      <a class="btn" href="#demo">Watch it work</a>
-    </div>
-    <ul class="chips"><li>Local speech recognition</li><li>No account, no cloud required</li><li>Safety gate + kill switch</li><li>Add any app with one JSON file</li></ul>
+    <p class="lead">Hold a key and say what you want. Switch tabs, press buttons, open apps, read your calendar. It listens on your Mac, and anything risky asks first.</p>
+    <div class="cta"><a class="btn primary" href="#start">Get started</a><a class="btn" href="#demo">Watch it work</a></div>
   </div>
 </section>
 
 <section id="demo" class="wrap">
   <h2>See it in action</h2>
-  <p class="sub">An illustrative animation of the real pipeline: what it hears, how it decides, what the safety gate says, what happens. Pick a scene or let it loop.</p>
+  <p class="sub">A quick look at how it works. Pick a scene or let it loop.</p>
   <div class="player" id="player">
     <div class="win">
       <div class="win-bar"><i></i><i></i><i></i><span>Voice Operator</span></div>
@@ -48,201 +41,50 @@
       </div>
     </div>
     <div class="scenes" id="scenes"></div>
-    <p class="note">Illustrative animation, not a screen recording. Timings and results are examples. A real recording will replace it.</p>
+    <p class="note">Illustrative animation, not a screen recording.</p>
   </div>
 </section>
 
 <section id="features" class="wrap">
   <h2>What it does</h2>
   <div class="grid">
-    <article class="card reveal"><h3>🎙️ Two ways to talk</h3><p><b>Push-to-talk:</b> hold ⌃⌥Space, speak, let go. <b>Hands-free:</b> tap the key once and keep giving commands one after another. Say “stop listening” to end it.</p></article>
-    <article class="card reveal"><h3>🧠 Understands your screen</h3><p>It reads the front app through macOS Accessibility and matches your words to real tabs, buttons, fields and menu items. “Go to the first tab”, “click sign in”, “zoom in” work in apps it has never seen.</p></article>
-    <article class="card reveal"><h3>🔌 Direct app connections</h3><p>Connect an app once and it is controlled directly, not by clicking: real tab titles in browsers, folders in Finder, notes, calendar, music, mail. Faster, exact, and it works even when you are somewhere else.</p></article>
-    <article class="card reveal"><h3>🛡️ Safety gate</h3><p>Every action is checked. Sending, deleting, buying, quitting and similar need your click. Some things are refused outright. The mail connection has no send button at all.</p></article>
-    <article class="card reveal"><h3>🔒 Local and private</h3><p>Speech recognition runs on your Mac with a bundled whisper.cpp engine. The log stores what was done, never what you said or the content of your mail and calendar.</p></article>
-    <article class="card reveal"><h3>🧩 Models, your choice</h3><p>Download speech and AI-helper models from a curated list, or search Hugging Face. Optional outside AI (OpenAI-compatible, Anthropic, Codex, Claude Code) is off by default and shows you what would be sent.</p></article>
-    <article class="card reveal"><h3>⚡ Fast and light</h3><p>About 0.3 s from letting go of the key to the action finishing (warm, measured on an M2 MacBook with 8 GB). The app is ~43 MB and idles quietly in the menu bar and Dock.</p></article>
-    <article class="card reveal"><h3>⛔ Stop everything</h3><p>One button, one menu item, one Dock-menu entry. It halts every action, ends hands-free and stops any tool server it started.</p></article>
-    <article class="card reveal"><h3>🧱 Extensible by anyone</h3><p>New apps are small JSON “packs” with built-in tests and a linter. Tool servers (MCP) plug in too. No Swift needed to contribute.</p></article>
+    <article class="card reveal"><h3>🎙️ Just talk</h3><p>Hold a key, or go hands-free and keep giving commands.</p></article>
+    <article class="card reveal"><h3>🧠 Knows your screen</h3><p>Works in any app by understanding what is in front of you.</p></article>
+    <article class="card reveal"><h3>🔌 Connects to apps</h3><p>Browsers, Finder, Notes, Calendar, Music and Mail, directly.</p></article>
+    <article class="card reveal"><h3>🔒 Private</h3><p>Speech recognition runs on your Mac. Nothing you say is stored.</p></article>
+    <article class="card reveal"><h3>🛡️ Safe</h3><p>Risky actions ask first, and one button stops everything.</p></article>
+    <article class="card reveal"><h3>🧩 Extensible</h3><p>Anyone can add an app with one small file.</p></article>
   </div>
 </section>
 
 <section id="how" class="wrap">
   <h2>How it works</h2>
-  <p class="sub">Every command takes the same path. The AI helper, if you turn it on, can only <em>choose</em> among real options on your screen. It never writes commands.</p>
   <div class="flow" id="flow">
-    <div class="node"><b>1 · Speech</b><span>Hold the key. Audio stays on your Mac.</span></div>
-    <div class="arrow"></div>
-    <div class="node"><b>2 · Text</b><span>Local whisper turns it into words in ~0.3 s.</span></div>
-    <div class="arrow"></div>
-    <div class="node"><b>3 · Understand</b><span>Rules, then your connected apps, then the on-screen controls.</span></div>
-    <div class="arrow"></div>
-    <div class="node"><b>4 · Gate</b><span>Allow, ask you, or refuse.</span></div>
-    <div class="arrow"></div>
-    <div class="node"><b>5 · Act</b><span>Press, type, switch, open, or call the app directly.</span></div>
-    <div class="arrow"></div>
-    <div class="node"><b>6 · Log</b><span>What was done. Never your words.</span></div>
+    <div class="node"><b>1 · Hear</b><span>Your voice becomes text, on your Mac.</span></div><div class="arrow"></div>
+    <div class="node"><b>2 · Understand</b><span>Matches your words to the app and screen.</span></div><div class="arrow"></div>
+    <div class="node"><b>3 · Check</b><span>Allow, ask you, or refuse.</span></div><div class="arrow"></div>
+    <div class="node"><b>4 · Do</b><span>Presses, types, switches or opens.</span></div>
   </div>
-  <div class="cols">
-    <div class="card"><h3>Order of understanding</h3><ol><li><b>Exact rules</b> for plain things (“open Brave”, “press ⌘T”).</li><li><b>Connected apps</b> (a tab by its real title, a Finder folder, your calendar).</li><li><b>The screen:</b> the front app’s Accessibility tree and menu bar.</li><li><b>Optional AI helper</b> picks among the candidates found in step 3. It is never free-form.</li></ol></div>
-    <div class="card"><h3>A worked example: “go to youtube”</h3><ol><li>A browser is in front and connected, so its tab list is read.</li><li>A tab whose title or address says YouTube exists → switch to it.</li><li>No such tab? A well-known site opens in a new tab.</li><li>It never launches an unrelated app that merely has “YouTube” in its name.</li></ol></div>
-  </div>
-</section>
-
-<section id="say" class="wrap">
-  <h2>What you can say</h2>
-  <p class="sub">Phrases are matched loosely, so “please”, “the” and similar words don’t matter. These are examples, not a fixed list.</p>
-  <div class="tabs" id="sayTabs"></div>
-  <div class="say-panel" id="sayPanel"></div>
-</section>
-
-<section id="safety" class="wrap">
-  <h2>Safety and privacy</h2>
-  <div class="grid two">
-    <div class="card reveal"><h3>The gate</h3>
-      <ul class="ticks">
-        <li><b class="ok">Allowed:</b> switching tabs, opening apps and folders, reading the calendar, playing music, plain button presses.</li>
-        <li><b class="ask">Asks you:</b> quit an app, save over a file, “Send”, “Delete”, “Buy” buttons, anything in the Trash, saving, opening scripts and installers.</li>
-        <li><b class="no">Refused:</b> password managers and keychain, anything that is not a plain web address, and unknown actions.</li>
-      </ul></div>
-    <div class="card reveal"><h3>Hands-free is stricter</h3>
-      <ul class="ticks">
-        <li>Won’t click plain text on a guess.</li>
-        <li>Won’t close tabs or touch the Trash by voice.</li>
-        <li>Ignores filler like “thank you” and speech that isn’t a command.</li>
-        <li>Ends itself on screen lock, after 2 minutes of silence, or on “Stop everything”.</li>
-        <li>Confirmations are always a mouse click, never a spoken “yes”.</li></ul></div>
-    <div class="card reveal"><h3>What is stored</h3>
-      <ul class="ticks">
-        <li>A small action log: which kind of action, allowed or not, and when. Not your words.</li>
-        <li>Calendar, mail, notes and “what’s playing” results appear on screen only. They are never written to the log.</li>
-        <li>Keys for optional outside AI go in the macOS Keychain.</li>
-        <li>Everything lives in <code>~/Library/Application Support/VoiceOperator</code>.</li></ul></div>
-    <div class="card reveal"><h3>Permissions, honestly</h3>
-      <ul class="ticks">
-        <li><b>Microphone</b> to hear you. <b>Accessibility</b> to see and operate other apps.</li>
-        <li><b>Automation</b>, once per app you connect. macOS insists on this and nothing can skip it. Apps you don’t connect still work through the screen.</li>
-        <li>You grant every permission yourself. The app never clicks a macOS prompt for you.</li></ul></div>
-  </div>
+  <ul class="chips try"><li>“go to the third tab”</li><li>“go to youtube”</li><li>“click sign in”</li><li>“make a folder called reports”</li><li>“what’s my next meeting”</li><li>“pause the music”</li><li>“how many unread emails”</li></ul>
 </section>
 
 <section id="extend" class="wrap">
-  <h2>Add your own apps and tools</h2>
-  <p class="sub">Three ways to extend it, from easiest to deepest. The first needs no programming beyond a few lines of AppleScript.</p>
-  <div class="grid three">
-    <div class="card reveal"><h3><span class="num">1</span> Write an app pack</h3><p>One JSON file says what to listen for and what to do. Drop it in the packs folder, turn it on in the <b>Apps</b> tab, done.</p></div>
-    <div class="card reveal"><h3><span class="num">2</span> Plug in an MCP server</h3><p>Map a phrase to a tool on any MCP server. It runs only after you allow that exact command, with a timeout and a minimal environment.</p></div>
-    <div class="card reveal"><h3><span class="num">3</span> Improve the engine</h3><p>The core is Swift (AppKit + SwiftUI). Changes to the gate, permissions or packs get a maintainer review and a self-test.</p></div>
-  </div>
-  <div class="split">
-    <div>
-      <h3>A pack, in full</h3>
-      <p>This pauses the music. Say “pause the music” anywhere. Spoken words reach the script as <em>data</em>, never as code.</p>
-      <div class="code"><button class="copy" data-copy="pack">Copy</button><pre id="pack"><code>{
-  "schema": 1,
-  "id": "music",
-  "app": "Music",
-  "bundle": "com.apple.Music",
-  "about": "play, pause, next, what's playing",
-  "verbs": {
-    "pause": {
-      "say": ["(?:pause|stop)(?: the)? (?:music|song|track)"],
-      "global": true,
-      "label": "pause",
-      "applescript": [
-        "on voice()",
-        "  tell application \"Music\" to pause",
-        "  return \"paused\"",
-        "end voice"
-      ]
-    }
-  },
-  "tests": [
-    { "say": "pause the music", "verb": "pause", "front": "Safari" },
-    { "say": "pause", "front": "Safari" }
-  ]
-}</code></pre></div>
-    </div>
-    <div>
-      <h3>The engine keeps it safe</h3>
-      <ul class="ticks">
-        <li><b>Slots are data.</b> <code>{q}</code> inside script text is rejected by the linter.</li>
-        <li><b>Risk only goes up.</b> Words like send, delete, trash, buy and quit are caught from what the script <em>does</em>; a pack can raise the level, never lower it.</li>
-        <li><b>No shell, no fake typing.</b> Forbidden constructs fail the lint.</li>
-        <li><b>Private results</b> can be marked so they never reach the log.</li>
-        <li><b>Tests are required reading.</b> Each phrase must hit exactly its verb across all packs, so one pack can’t hijack another.</li>
-      </ul>
-      <h3>Check it, then try it</h3>
-      <div class="code"><button class="copy" data-copy="lint">Copy</button><pre id="lint"><code>VoiceOperator --lint my-pack.json
-# ✓ structure and safety rules  ✓ scripts compile
-# ✓ phrase tests across every installed pack</code></pre></div>
-      <p>Then put it in <code>~/Library/Application Support/VoiceOperator/packs/</code> and switch it on in the Apps tab. The page shows what the pack can do before you enable it.</p>
-    </div>
-  </div>
-  <div class="card reveal wide"><h3>Tool servers (MCP)</h3>
-    <div class="code"><button class="copy" data-copy="mcp">Copy</button><pre id="mcp"><code>"servers": { "files": { "command": "npx", "args": ["-y", "some-mcp-server"] } },
-"verbs": { "find": { "say": ["find file (?&lt;q&gt;.+)"], "global": true,
-           "slots": { "q": "text" },
-           "mcp": { "server": "files", "tool": "search", "args": { "query": "{q}" } } } }</code></pre></div>
-    <p>A server is a program on your Mac, so the Apps tab shows the exact command and nothing starts until you tick <b>Allow it to run</b>. Tools run without asking only if the server marks them read-only. Server descriptions never influence what the app does, and the AI helper never writes tool arguments.</p>
-  </div>
-  <p class="center"><a class="btn" href="https://github.com/Nubairlv/voice-operator/blob/main/docs/PACKS.md">Full pack reference</a> <a class="btn" href="https://github.com/Nubairlv/voice-operator/blob/main/CONTRIBUTING.md">Contributing guide</a></p>
+  <h2>Add your own</h2>
+  <p class="sub">Teach it a new app with one small JSON file, or plug in an MCP tool server. One command checks your work, and the safety rules are enforced for you.</p>
+  <div class="code"><button class="copy" data-copy="lint">Copy</button><pre id="lint"><code>VoiceOperator --lint my-pack.json</code></pre></div>
+  <p><a class="btn" href="https://github.com/Nubairlv/voice-operator/blob/main/docs/PACKS.md">How to write a pack</a></p>
 </section>
 
 <section id="start" class="wrap">
   <h2>Get started</h2>
-  <div class="split">
-    <div>
-      <h3>Build it</h3>
-      <p>Requires macOS 13+, Xcode command-line tools and cmake. A pre-built download is planned once there is a signed release.</p>
-      <div class="code"><button class="copy" data-copy="build">Copy</button><pre id="build"><code>git clone https://github.com/Nubairlv/voice-operator
+  <div class="code"><button class="copy" data-copy="build">Copy</button><pre id="build"><code>git clone https://github.com/Nubairlv/voice-operator
 cd voice-operator
-scripts/build-whisper.sh     # builds the speech engine
-./build.sh                   # builds build/VoiceOperator.app
+scripts/build-whisper.sh && ./build.sh
 open build/VoiceOperator.app</code></pre></div>
-    </div>
-    <div>
-      <h3>First run</h3>
-      <ol class="steps2">
-        <li><b>Voice tab:</b> allow Microphone and Accessibility when asked.</li>
-        <li><b>Models tab:</b> pick a speech model (Whisper Base, 148 MB, is a good start).</li>
-        <li><b>Apps tab:</b> press <b>Connect all</b> and click Allow for the apps you want controlled directly.</li>
-        <li>Hold <b>⌃⌥Space</b>, say “go to the first tab”, let go. Tap it once for hands-free.</li>
-      </ol>
-    </div>
-  </div>
+  <p class="sub">Then hold <b>⌃⌥Space</b> and say “go to the first tab”. Early prototype, tried on one MacBook (M2).</p>
 </section>
 
-<section id="status" class="wrap">
-  <h2>Status: early, and honest about it</h2>
-  <div class="grid two">
-    <div class="card reveal"><h3>Tested on a real Mac</h3>
-      <ul class="ticks"><li>Hold-to-talk → local speech → action, and hands-free command chains.</li>
-        <li>Tab switching, new tab and close in Brave; opening sites; Finder windows and folders.</li>
-        <li>Model download, cancel and switching; the safety gate; the kill switch; MCP timeouts, crashes and destructive-tool prompts (against a harmless test server).</li>
-        <li>60 automated self-tests and a pack linter.</li></ul></div>
-    <div class="card reveal"><h3>Not yet tested</h3>
-      <ul class="ticks"><li>Notes, Calendar, Music and Mail connections end to end (they need each app’s permission).</li>
-        <li>Chrome, Edge, Arc and Safari connections; real third-party MCP servers.</li>
-        <li>Outside AI connections (OpenAI-compatible, Anthropic, Codex, Claude Code).</li>
-        <li>Noisy rooms, other languages, long hands-free sessions, and the idle-timeout and screen-lock stops.</li></ul></div>
-  </div>
-  <p class="sub center">Verified on one MacBook (M2, 8 GB, macOS 26). Expect rough edges. Issues and packs welcome.</p>
-</section>
-
-<section class="wrap faq">
-  <h2>Questions</h2>
-  <details><summary>Does anything leave my Mac?</summary><p>Not by default. Speech recognition and the optional AI helper run locally. Outside AI services are off until you turn one on, and the first time you are shown a sample of exactly what would be sent. Model downloads come from Hugging Face when you choose to download them.</p></details>
-  <details><summary>Why does it need Accessibility?</summary><p>That is the macOS permission that lets an app see and operate other apps’ windows, which is how it finds “the third tab” or “the Save button”.</p></details>
-  <details><summary>Can it send email or delete files?</summary><p>It cannot send email: the mail connection only reads counts and subjects and opens a draft. Moving files to the Trash and emptying it always ask first and are refused in hands-free mode.</p></details>
-  <details><summary>Does it work in Slack, VS Code, Discord?</summary><p>They should work through the screen, since Chromium-based apps are switched on for Accessibility automatically, but this has not been tested in those apps yet. They have no direct connection, and a pack for them would be a great contribution.</p></details>
-  <details><summary>What about other languages?</summary><p>The default models are English. Multilingual Whisper models can be added from the Models tab, but this is untested.</p></details>
-  <details><summary>Is it free?</summary><p>Yes. MIT licence: use it, change it, ship it, including commercially. Bundled whisper.cpp and llama.cpp are MIT too.</p></details>
-</section>
-
-<footer>
-  <div><img src="icon.png" alt="" width="22" height="22"> <b>Voice Operator</b> · MIT · <a href="https://github.com/Nubairlv/voice-operator">Source</a> · <a href="https://github.com/Nubairlv/voice-operator/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a></div>
-</footer>
+<footer><div><img src="icon.png" alt="" width="22" height="22"> <b>Voice Operator</b> · MIT · <a href="https://github.com/Nubairlv/voice-operator">Source</a></div></footer>
 <script src="app.js"></script>
 </body>
 </html>
