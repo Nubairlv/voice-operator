@@ -8,7 +8,7 @@
 <key>CFBundleShortVersionString</key><string>0.1.0</string>
 <key>CFBundleVersion</key><string>1</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
-<key>LSUIElement</key><true/>
+<key>CFBundleIconFile</key><string>AppIcon</string>
 <key>NSMicrophoneUsageDescription</key><string>Voice Operator listens while you hold the push-to-talk key, or while you have turned hands-free mode on.</string>
 <key>NSAppleEventsUsageDescription</key><string>Voice Operator controls an app directly (for example reading and switching browser tabs) only for apps you connect, and only to carry out what you say.</string>
 </dict></plist>

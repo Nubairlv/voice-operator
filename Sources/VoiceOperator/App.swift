@@ -20,12 +20,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ n: Notification) {
         autoHF()
-        NSApp.setActivationPolicy(.accessory)
+        NSApp.setActivationPolicy(.regular)      // a normal app: Dock icon, Cmd-Tab, standard menu bar
+        NSApp.applicationIconImage = NSImage(named: "AppIcon") ?? NSApp.applicationIconImage
+        buildMainMenu()
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.title = "🎙"
         let m = NSMenu()
         let hd = m.addItem(withTitle: "Open Voice Operator", action: #selector(openSettings), keyEquivalent: "o"); hd.target = self
-        hfItem = NSMenuItem(title: "Hands-free mode", action: #selector(toggleHF), keyEquivalent: "h"); hfItem.target = self; m.addItem(hfItem)
+        hfItem = NSMenuItem(title: "Hands-free mode", action: #selector(toggleHF), keyEquivalent: ""); hfItem.target = self; m.addItem(hfItem)
         HandsFree.shared.onChange = { [weak self] on in DispatchQueue.main.async { self?.hfItem.state = on ? .on : .off; self?.refreshKill() } }
         killItem = NSMenuItem(title: "Stop everything", action: #selector(toggleKill), keyEquivalent: "k"); killItem.target = self; m.addItem(killItem)
                 m.addItem(.separator()); m.addItem(withTitle: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -63,8 +65,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func autoHF() { if ProcessInfo.processInfo.environment["VO_AUTOHF"] == "1" { DispatchQueue.main.asyncAfter(deadline: .now() + 3) { HandsFree.shared.start() } } }
     @objc func toggleHF() { HandsFree.shared.toggle() }
     func refreshKill() { killItem.state = Kill.on ? .on : .off; item.button?.title = Kill.on ? "⛔️" : (HandsFree.shared.on ? "🔴" : "🎙") }
+    /// A normal window: close, minimize, stays where you put it, behaves like any other app's window (never floats above others).
     @objc func openSettings() {
-        if win == nil { win = NSWindow(contentViewController: NSHostingController(rootView: RootView())); win?.title = "Voice Operator"; win?.styleMask = [.titled, .closable]; win?.isReleasedWhenClosed = false }
+        if win == nil {
+            let w = NSWindow(contentViewController: NSHostingController(rootView: RootView()))
+            w.title = "Voice Operator"; w.styleMask = [.titled, .closable, .miniaturizable]; w.isReleasedWhenClosed = false; w.level = .normal
+            w.setFrameAutosaveName("VoiceOperatorMain"); w.center(); win = w
+        }
+        if win?.isMiniaturized == true { win?.deminiaturize(nil) }
         NSApp.activate(ignoringOtherApps: true); win?.makeKeyAndOrderFront(nil)
+    }
+    // Closing the window leaves the app running in the menu bar and Dock; clicking the Dock icon brings the window back.
+    func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { false }
+    func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows flag: Bool) -> Bool { openSettings(); return true }
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        let m = NSMenu()
+        let h = NSMenuItem(title: HandsFree.shared.on ? "End hands-free" : "Start hands-free", action: #selector(toggleHF), keyEquivalent: ""); h.target = self; m.addItem(h)
+        let k = NSMenuItem(title: Kill.on ? "Resume" : "Stop everything", action: #selector(toggleKill), keyEquivalent: ""); k.target = self; m.addItem(k)
+        return m
+    }
+    func buildMainMenu() {
+        let main = NSMenu()
+        let appItem = NSMenuItem(); main.addItem(appItem); let app = NSMenu(); appItem.submenu = app
+        app.addItem(withTitle: "About Voice Operator", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        app.addItem(.separator())
+        app.addItem(withTitle: "Hide Voice Operator", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        let ho = app.addItem(withTitle: "Hide Others", action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h"); ho.keyEquivalentModifierMask = [.command, .option]
+        app.addItem(.separator())
+        app.addItem(withTitle: "Quit Voice Operator", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let winItem = NSMenuItem(); main.addItem(winItem); let wm = NSMenu(title: "Window"); winItem.submenu = wm
+        wm.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        wm.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        wm.addItem(.separator()); wm.addItem(withTitle: "Bring All to Front", action: #selector(NSApplication.arrangeInFront(_:)), keyEquivalent: "")
+        NSApp.mainMenu = main; NSApp.windowsMenu = wm
     }
 }
