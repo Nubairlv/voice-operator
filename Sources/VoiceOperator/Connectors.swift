@@ -14,11 +14,14 @@ enum Connectors {
         ConnApp(name: "Brave Browser", bundle: "com.brave.Browser", safari: false), ConnApp(name: "Google Chrome", bundle: "com.google.Chrome", safari: false),
         ConnApp(name: "Microsoft Edge", bundle: "com.microsoft.edgemac", safari: false), ConnApp(name: "Arc", bundle: "company.thebrowser.Browser", safari: false),
         ConnApp(name: "Vivaldi", bundle: "com.vivaldi.Vivaldi", safari: false), ConnApp(name: "Safari", bundle: "com.apple.Safari", safari: true)]
-    static let others: [ConnApp] = [ConnApp(name: "Finder", bundle: "com.apple.finder", role: "finder"), ConnApp(name: "Notes", bundle: "com.apple.Notes", role: "notes"), ConnApp(name: "Calendar", bundle: "com.apple.iCal", role: "calendar"),
-        ConnApp(name: "Music", bundle: "com.apple.Music", role: "music"), ConnApp(name: "Mail", bundle: "com.apple.mail", role: "mail")]
     static func browser(named n: String) -> ConnApp? { browsers.first { $0.name == n } }
-    static func app(named n: String) -> ConnApp? { (browsers + others).first { $0.name == n } }
-    static func other(_ role: String) -> ConnApp? { others.first { $0.role == role } }
+    static func app(named n: String) -> ConnApp? { (browsers + Packs.apps).first { $0.name == n } }
+    static let verbs: [String: Set<String>] = ["browser": ["tab", "newtab", "close", "reload", "back", "forward"]]
+    /// Spoken addresses: "jane at example dot com" -> jane@example.com
+    static func address(_ s: String) -> String? {
+        let t = s.lowercased().replacingOccurrences(of: " at ", with: "@").replacingOccurrences(of: " dot ", with: ".").replacingOccurrences(of: " ", with: "")
+        return t.range(of: #"^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$"#, options: .regularExpression) != nil ? t : nil
+    }
     static func installed(_ b: ConnApp) -> Bool { NSWorkspace.shared.urlForApplication(withBundleIdentifier: b.bundle) != nil }
     static func running(_ bundle: String) -> Bool { !NSRunningApplication.runningApplications(withBundleIdentifier: bundle).isEmpty }
 
@@ -100,7 +103,7 @@ enum Connectors {
     }
     /// Returns the connector action for phrases about the browser in front, or nil to let the screen-reading path handle it.
     static func plan(_ text: String, front: String) -> Action? {
-        if let a = planApps(text, front: front) { return a }
+        if let a = Packs.plan(text, front: front) { return a }
         guard let b = browser(named: front), state(b) == .connected else { return nil }
         let low = text.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: " .!?,")).replacingOccurrences(of: ",? please$", with: "", options: .regularExpression)
         func act(_ verb: String, index: Int = 0, url: String = "", why: String) -> Action { var a = Action(.connector); a.app = b.name; a.item = verb; a.x = index; a.text = url; a.label = why; a.tier = "connector"; return a }
@@ -133,8 +136,8 @@ enum Connectors {
 import SwiftUI
 struct AppsView: View {
     @State var tick = 0; @State var busy: String? = nil; @State var note = ""
-    var list: [ConnApp] { (Connectors.browsers + Connectors.others).filter { Connectors.installed($0) } }
-    func what(_ b: ConnApp) -> String { ["browser": "read and switch tabs, open sites", "finder": "new window, new folder, move selection to Trash", "notes": "new note, find a note", "calendar": "what's on today / tomorrow, next event", "music": "play, pause, next, what's playing", "mail": "unread count, latest email, start a draft (never sends)"][b.role] ?? "" }
+    var list: [ConnApp] { (Connectors.browsers + Packs.apps).filter { Connectors.installed($0) } }
+    func what(_ b: ConnApp) -> String { b.role == "browser" ? "read and switch tabs, open sites" : (Packs.pack(b.role)?.about ?? "") }
     var body: some View {
         ScrollView { VStack(alignment: .leading, spacing: 14) {
             Text("Apps").font(.title3.weight(.semibold))
@@ -142,7 +145,13 @@ struct AppsView: View {
                 .font(.callout).foregroundColor(.secondary)
             HStack { Button("Connect all") { connectAll() }.disabled(busy != nil); if busy != nil { ProgressView().controlSize(.small); Text("Waiting for you to answer the macOS prompt…").font(.caption).foregroundColor(.secondary) }; Spacer() }
             Text("macOS asks you once per app: “Voice Operator wants to control …”. Choose Allow. You can change it later in System Settings → Privacy & Security → Automation.").font(.caption).foregroundColor(.secondary)
+            Text("Apps").font(.headline).padding(.top, 4)
             ForEach(list, id: \.bundle) { b in row(b) }
+            Text("Packs").font(.headline).padding(.top, 10)
+            Text("A pack teaches Voice Operator what to say and do for one app or tool server. Packs you add to the packs folder stay off until you turn them on here.").font(.caption).foregroundColor(.secondary)
+            ForEach(Packs.all, id: \.id) { p in packRow(p) }
+            HStack { Button("Open packs folder") { try? FileManager.default.createDirectory(at: Packs.userDir, withIntermediateDirectories: true); NSWorkspace.shared.open(Packs.userDir) }; Button("Reload packs") { Packs.reload(); tick += 1 }; Spacer() }.controlSize(.small)
+            ForEach(Packs.loadErrors, id: \.self) { Text("⚠︎ " + $0).font(.caption).foregroundColor(.orange) }
             if !note.isEmpty { Text(note).font(.caption).foregroundColor(.orange) }
         }.padding(20) }
         .id(tick).onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in if busy == nil { tick += 1 } }
@@ -154,6 +163,22 @@ struct AppsView: View {
             VStack(alignment: .leading, spacing: 2) { Text(b.name).fontWeight(.medium); Text(st == .connected ? "Connected · \(what(b))" : st == .needsPermission ? "Needs your permission · \(what(b))" : "Open \(b.name) once, then press Connect").font(.caption).foregroundColor(.secondary) }
             Spacer()
             if st != .connected { Button("Connect") { connect([b]) }.disabled(busy != nil) }
+        }.padding(10).background(Color.primary.opacity(0.05)).cornerRadius(10)
+    }
+    func packRow(_ p: Pack) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack { VStack(alignment: .leading, spacing: 2) { Text(p.app).fontWeight(.medium); Text((p.bundled ? "Built in" : "Added by you") + " · " + (p.about ?? "\(p.verbs.count) actions")).font(.caption).foregroundColor(.secondary) }
+                Spacer(); Toggle("", isOn: Binding(get: { Packs.enabled(p) }, set: { Packs.setEnabled(p, $0); tick += 1 })).labelsHidden() }
+            if !p.bundled && !Packs.enabled(p) {
+                Text("Before you turn this on — it can: " + p.verbs.keys.sorted().map { v in (Packs.floor(v, p.verbs[v]!) == .allow && p.verbs[v]!.risk == nil ? "" : "⚠︎ ") + (p.verbs[v]!.label ?? v) }.joined(separator: ", ")).font(.caption).foregroundColor(.secondary) }
+            ForEach((p.servers ?? [:]).keys.sorted(), id: \.self) { s in
+                let sp = p.servers![s]!
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack { Text("Tool server “\(s)”").font(.caption.weight(.medium)); Spacer()
+                        Toggle("Allow it to run", isOn: Binding(get: { Packs.serverEnabled(p, s) }, set: { Packs.setServerEnabled(p, s, $0); tick += 1 })).toggleStyle(.checkbox).font(.caption) }
+                    Text("This is a program that would run on your Mac: \(sp.command) \((sp.args ?? []).joined(separator: " "))").font(.caption).foregroundColor(.orange)
+                }
+            }
         }.padding(10).background(Color.primary.opacity(0.05)).cornerRadius(10)
     }
     func connect(_ bs: [ConnApp]) {

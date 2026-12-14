@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "id": "calendar",
+  "app": "Calendar",
+  "bundle": "com.apple.iCal",
+  "about": "what's on today / tomorrow, next event",
+  "verbs": {
+    "agenda": {
+      "say": [
+        "(?:what(?:'s| is)(?: on)?|show|read) (?:my )?(?:calendar|schedule|agenda)(?: for)?(?: (?<when>today|tomorrow))?",
+        "what do i have (?<when>today|tomorrow)",
+        "do i have anything (?<when>today|tomorrow)"
+      ],
+      "global": true,
+      "private": true,
+      "label": "read the agenda",
+      "slots": {
+        "when": "text"
+      },
+      "args": [
+        "when"
+      ],
+      "applescript": [
+        "on voice(w)",
+        "  tell application \"Calendar\"",
+        "    set d0 to current date",
+        "    set time of d0 to 0",
+        "    if w is \"tomorrow\" then set d0 to d0 + 1 * days",
+        "    set d1 to d0 + 1 * days",
+        "    set out to \"\"",
+        "    set k to 0",
+        "    repeat with c in calendars",
+        "      try",
+        "        repeat with e in (every event of c whose start date ≥ d0 and start date < d1)",
+        "          set k to k + 1",
+        "          if k ≤ 8 then set out to out & (time string of (start date of e)) & \"  \" & (summary of e) & \"; \"",
+        "        end repeat",
+        "      end try",
+        "    end repeat",
+        "    if k is 0 then return \"nothing scheduled\"",
+        "    return (k as text) & \" event(s): \" & out",
+        "  end tell",
+        "end voice"
+      ]
+    },
+    "next": {
+      "say": [
+        "what(?:'s| is) my next (?:meeting|event|appointment)",
+        "when is my next (?:meeting|event|appointment)"
+      ],
+      "global": true,
+      "private": true,
+      "label": "next event",
+      "applescript": [
+        "on voice()",
+        "  tell application \"Calendar\"",
+        "    set now to current date",
+        "    set lim to now + 7 * days",
+        "    set best to missing value",
+        "    set bs to lim",
+        "    repeat with c in calendars",
+        "      try",
+        "        repeat with e in (every event of c whose start date ≥ now and start date < lim)",
+        "          if (start date of e) < bs then",
+        "            set bs to start date of e",
+        "            set best to e",
+        "          end if",
+        "        end repeat",
+        "      end try",
+        "    end repeat",
+        "    if best is missing value then return \"nothing in the next 7 days\"",
+        "    return (summary of best) & \" at \" & (time string of bs) & \" on \" & (date string of bs)",
+        "  end tell",
+        "end voice"
+      ]
+    }
+  },
+  "tests": [
+    {
+      "say": "what's on my calendar today",
+      "verb": "agenda",
+      "front": "Safari"
+    },
+    {
+      "say": "what do i have tomorrow",
+      "verb": "agenda",
+      "front": "Safari"
+    },
+    {
+      "say": "what's my next meeting",
+      "verb": "next",
+      "front": "Safari"
+    }
+  ]
+}

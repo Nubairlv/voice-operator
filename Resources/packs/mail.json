@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "id": "mail",
+  "app": "Mail",
+  "bundle": "com.apple.mail",
+  "about": "unread count, latest email, start a draft (it can never send)",
+  "verbs": {
+    "check": {
+      "say": [
+        "(?:check|get)(?: my)? (?:mail|email|emails|new mail)"
+      ],
+      "global": true,
+      "label": "check for new mail",
+      "applescript": [
+        "on voice()",
+        "  tell application \"Mail\"",
+        "    check for new mail",
+        "  end tell",
+        "  return \"checking for new mail\"",
+        "end voice"
+      ]
+    },
+    "unread": {
+      "say": [
+        "how many unread(?: (?:emails|mails|messages))?(?: do i have)?",
+        "(?:do i have )?(?:any )?unread (?:emails|mail)"
+      ],
+      "global": true,
+      "private": true,
+      "label": "unread count",
+      "applescript": [
+        "on voice()",
+        "  tell application \"Mail\"",
+        "    return ((unread count of inbox) as text) & \" unread\"",
+        "  end tell",
+        "end voice"
+      ]
+    },
+    "latest": {
+      "say": [
+        "(?:read|what(?:'s| is)) my (?:latest|last|newest) (?:email|mail|message)"
+      ],
+      "global": true,
+      "private": true,
+      "label": "latest email",
+      "applescript": [
+        "on voice()",
+        "  tell application \"Mail\"",
+        "    if (count of messages of inbox) is 0 then return \"inbox is empty\"",
+        "    set m to first message of inbox",
+        "    return (sender of m) & \": \" & (subject of m)",
+        "  end tell",
+        "end voice"
+      ]
+    },
+    "compose": {
+      "say": [
+        "(?:write|compose|draft|start|create) (?:a |an )?(?:new )?(?:email|mail)(?: to (?<to>.+?))?(?: (?:about|saying|subject|with subject) (?<subject>.+))?"
+      ],
+      "global": true,
+      "private": true,
+      "label": "start an email draft (not sent)",
+      "slots": {
+        "to": "address",
+        "subject": "text"
+      },
+      "args": [
+        "to",
+        "subject"
+      ],
+      "applescript": [
+        "on voice(addr, subj)",
+        "  tell application \"Mail\"",
+        "    set m to make new outgoing message with properties {visible:true, subject:subj, content:\"\"}",
+        "    if addr is not \"\" then tell m to make new to recipient at end of to recipients with properties {address:addr}",
+        "    activate",
+        "  end tell",
+        "  return \"draft opened (not sent)\"",
+        "end voice"
+      ]
+    }
+  },
+  "tests": [
+    {
+      "say": "how many unread emails",
+      "verb": "unread",
+      "front": "Safari"
+    },
+    {
+      "say": "write an email to jane at example dot com about lunch",
+      "verb": "compose",
+      "front": "Safari"
+    },
+    {
+      "say": "check my mail",
+      "verb": "check",
+      "front": "Safari"
+    }
+  ]
+}

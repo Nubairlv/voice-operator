@@ -41,6 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Recorder.shared.onFinished = { wav in Task { await self.handleAudio(wav) } }
         if !AX.trusted || ProcessInfo.processInfo.arguments.contains("--settings") { openSettings() }
     }
+    func applicationWillTerminate(_ n: Notification) { MCPHost.shared.stopAll() }
     func handleAudio(_ wav: URL) async {
         do {
             let t0 = Date()
@@ -58,7 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } catch { ActionLog.write(["action": "stt", "status": "error", "detail": String(describing: error).prefix(100).description]); Activity.shared.begin("(couldn't transcribe)"); Activity.shared.add("\(error.localizedDescription)"); Activity.shared.finish([]); Recorder.shared.sound("Basso"); DispatchQueue.main.async { Activity.shared.phase = "idle" } }
     }
     @objc func toggleKill() {
-        if !Kill.on { HandsFree.shared.stop("kill switch") }; Kill.set(!Kill.on); refreshKill() }
+        if !Kill.on { HandsFree.shared.stop("kill switch"); MCPHost.shared.stopAll() }; Kill.set(!Kill.on); refreshKill() }
     func autoHF() { if ProcessInfo.processInfo.environment["VO_AUTOHF"] == "1" { DispatchQueue.main.asyncAfter(deadline: .now() + 3) { HandsFree.shared.start() } } }
     @objc func toggleHF() { HandsFree.shared.toggle() }
     func refreshKill() { killItem.state = Kill.on ? .on : .off; item.button?.title = Kill.on ? "⛔️" : (HandsFree.shared.on ? "🔴" : "🎙") }

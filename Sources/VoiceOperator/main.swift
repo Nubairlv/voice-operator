@@ -4,21 +4,26 @@ import AppKit
 let args = CommandLine.arguments
 if args.count > 2 && args[1] == "--cli" {
     let p = Pipeline.shared; p.dry = args.contains("--dry"); p.confirm = { _ in let m = ProcessInfo.processInfo.environment["VO_TEST_CONFIRM"]; if m == "steal" { let o = Process(); o.launchPath = "/usr/bin/osascript"; o.arguments = ["-e", "tell application \"Calculator\" to activate"]; try? o.run(); o.waitUntilExit(); Thread.sleep(forTimeInterval: 0.8); print("front during confirm:", Actuators.frontApp()) }; return m == "1" || m == "steal" }   // test hook: auto-answer the confirm prompt
-    let t = Task { _ = await p.handle(args[2]); exit(0) }; _ = t
+    let t = Task { _ = await p.handle(args[2]); MCPHost.shared.stopAll(); exit(0) }; _ = t
     RunLoop.main.run()
 }
-if args.count > 1 && args[1] == "--connscripts" {      // test: every script template must at least COMPILE (nothing is run)
-    var bad = 0, n = 0
-    for (role, vs) in Connectors.verbs where role != "browser" { for v in vs.sorted() {
-        var a = Action(.connector); a.item = v; a.text = "Test \"quoted\" text"; a.spec = "body & <b>"; a.query = "a@b.co"
-        guard let src = Connectors.template(role, v, a) else { print("NO TEMPLATE", role, v); bad += 1; continue }
-        n += 1; var err: NSDictionary?; let ok = NSAppleScript(source: src)?.compileAndReturnError(&err) ?? false
-        if !ok { bad += 1; print("DOES NOT COMPILE", role, v, (err?[NSAppleScript.errorMessage] as? String) ?? "") } } }
-    for b in [Connectors.browsers[0], Connectors.browsers[5]] { _ = b }
-    print(bad == 0 ? "all \(n) app scripts compile" : "\(bad) problem(s)"); exit(bad == 0 ? 0 : 1)
+if args.count > 2 && args[1] == "--mcp-kill-test" {      // test: the kill switch / stopAll really ends the server process
+    let spec = MCPServerSpec(command: "python3", args: [args[2]], env: nil)
+    if let e = MCPHost.shared.ensure("t/srv", spec: spec) { print("start failed:", e); exit(1) }
+    let pid = MCPHost.shared.pids.first ?? 0; print("server pid", pid, "alive:", kill(pid, 0) == 0)
+    MCPHost.shared.stopAll(); Thread.sleep(forTimeInterval: 1.5); var st: Int32 = 0; _ = waitpid(pid, &st, WNOHANG)
+    print("after stopAll alive:", kill(pid, 0) == 0); exit(0)
+}
+if args.count > 1 && args[1] == "--lint" {      // check app packs: structure, safety rules, script compilation, phrase tests (no pack may hijack another's phrases)
+    var packs = Packs.all
+    if args.count > 2 { let u = URL(fileURLWithPath: args[2]); if let d = try? Data(contentsOf: u), let p = try? JSONDecoder().decode(Pack.self, from: d) { packs.removeAll { $0.id == p.id }; packs.append(p) } else { print("✗ cannot read \(args[2]) as a pack"); exit(1) } }
+    for e in Packs.loadErrors { print("✗ load:", e) }
+    var bad = Packs.loadErrors.count, shown = 0
+    for p in packs where args.count <= 2 || p.id == (try? JSONDecoder().decode(Pack.self, from: Data(contentsOf: URL(fileURLWithPath: args[2]))))?.id { for l in Packs.lint(p, all: packs) { print(l); if l.hasPrefix("✗") { bad += 1 }; shown += 1 } }
+    print(bad == 0 ? "lint: \(packs.count) pack(s) OK" : "lint: \(bad) problem(s)"); exit(bad == 0 ? 0 : 1)
 }
 if args.count > 1 && args[1] == "--conn" {      // test: connection state of each browser (+ tab list with an 8 s watchdog)
-    for b in Connectors.browsers + Connectors.others { print(b.name, "->", Connectors.state(b, ask: false).rawValue) }
+    for b in Connectors.browsers + Packs.apps { print(b.name, "->", Connectors.state(b, ask: false).rawValue) }
     DispatchQueue.global().asyncAfter(deadline: .now() + 8) { print("TIMEOUT: the tab list call did not return (an unanswered macOS permission prompt?)"); exit(2) }
     DispatchQueue.global().async { if let b = Connectors.browser(named: "Brave Browser"), let r = Connectors.tabs(b) { print("active:", r.active, "tabs:", r.tabs.map { "\($0.index) \($0.title.prefix(25))" }) } else { print("tabs: nil") }; exit(0) }
     RunLoop.main.run()

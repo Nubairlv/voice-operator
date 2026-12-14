@@ -35,7 +35,7 @@ final class Pipeline {
     func handle(_ text: String, snap: Snapshot? = nil) async -> [String] {
         if let plan = typeIntoPlan(text, snap: snap) { guard let p = plan else { ActionLog.write(["action": "none", "verdict": "-", "status": "no-field"]); onLine("couldn't find that field on screen"); return [] }; return run(p) }
         if let c = Connectors.plan(text, front: Actuators.frontApp()) {
-            if strict && Connectors.confirmVerbs.union(["close"]).contains(c.item) { ActionLog.write(["action": "none", "status": "close-not-allowed-hands-free"]); onLine("closing by hands-free voice is off; use the push-to-talk key"); return [] }
+            if strict && (c.item == "close" || (!c.pack.isEmpty && Gate.evaluate(c, front: "").0 != .allow)) { ActionLog.write(["action": "none", "status": "close-not-allowed-hands-free"]); onLine("closing by hands-free voice is off; use the push-to-talk key"); return [] }
             return run([c]) }
         var acts = Grammar.parse(text)
         var cands: [Candidate] = []
@@ -112,6 +112,8 @@ final class Pipeline {
         case .openApp, .quitApp:
             guard let p = Actuators.resolveApp(a.name) else { return "no app matching '\(a.name)'" }
             a.name = p.deletingPathExtension().lastPathComponent; a.path = p.path
+        case .connector:
+            if !a.pack.isEmpty, let err = Packs.prepare(a) { return err }
         case .openPath:
             if a.path.isEmpty { guard let p = Actuators.findPath(a.spec) else { return "path not found" }; a.path = p.resolvingSymlinksInPath().path }
         default: break

@@ -12,6 +12,7 @@ struct Action {
     var app = "", menu = "", item = ""
     var uiPath = "", role = "", label = "", fx = 0, fy = 0, fw = 0, fh = 0
     var query = ""
+    var pack = "", slots: [String: String] = [:]    // app-pack verb + its typed slot values
     var quiet = false                       // result may contain private content: show it, but never write it to the log file
     init(_ k: Kind) { kind = k }
 }
@@ -95,8 +96,8 @@ enum Gate {
             if n.isEmpty || credentialApps.contains(where: { n.contains($0) }) || n.contains("keychain") || n.contains("password") { return (.deny, "credential app or unresolved name") }
             return a.kind == .quitApp ? (.confirm, "quit app") : (.allow, "open app: \(a.name)")
         case .connector:
-            guard let b = Connectors.app(named: a.app), Connectors.verbs[b.role]?.contains(a.item) == true else { return (.deny, "unknown connector action") }
-            if Connectors.confirmVerbs.contains(a.item) { return (.confirm, "\(a.app): \(a.label)") }
+            if !a.pack.isEmpty { return Packs.verdict(a) }
+            guard let b = Connectors.browser(named: a.app), Connectors.verbs[b.role]?.contains(a.item) == true else { return (.deny, "unknown connector action") }
             if a.item == "newtab", !a.text.isEmpty { guard let u = URL(string: a.text), u.scheme == "https" || u.scheme == "http", u.host != nil else { return (.deny, "not a plain web address") } }
             _ = b; return (.allow, "\(a.app): \(a.label)")
         case .openURL:

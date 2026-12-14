@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "id": "finder",
+  "app": "Finder",
+  "bundle": "com.apple.finder",
+  "about": "new window, new folder, move selection to Trash",
+  "verbs": {
+    "newwindow": {
+      "say": [
+        "(?:open |make |create )?(?:a )?new finder window"
+      ],
+      "global": true,
+      "label": "new Finder window",
+      "applescript": [
+        "on voice()",
+        "  tell application \"Finder\"",
+        "    make new Finder window",
+        "    activate",
+        "  end tell",
+        "  return \"new Finder window\"",
+        "end voice"
+      ]
+    },
+    "newfolder": {
+      "say": [
+        "(?:make|create|new) (?:a |new )?folder(?: (?:called|named))?\\s*(?<name>.*)"
+      ],
+      "slots": {
+        "name": "text"
+      },
+      "args": [
+        "name"
+      ],
+      "label": "new folder",
+      "applescript": [
+        "on voice(n)",
+        "  if n is \"\" then set n to \"untitled folder\"",
+        "  tell application \"Finder\"",
+        "    set loc to (insertion location)",
+        "    if (count of Finder windows) > 0 then set loc to (target of front Finder window)",
+        "    set f to make new folder at loc with properties {name:n}",
+        "    return \"created folder \" & (name of f)",
+        "  end tell",
+        "end voice"
+      ]
+    },
+    "trash": {
+      "say": [
+        "move (?:this|that|it|the selection|the selected \\w+|these) to (?:the )?trash",
+        "trash (?:this|that|it|the selection|these)"
+      ],
+      "label": "move the selection to the Trash",
+      "risk": "confirm",
+      "applescript": [
+        "on voice()",
+        "  tell application \"Finder\"",
+        "    set n to count of (selection as list)",
+        "    if n is 0 then return \"nothing is selected\"",
+        "    delete selection",
+        "    return \"moved \" & n & \" item(s) to the Trash\"",
+        "  end tell",
+        "end voice"
+      ]
+    },
+    "emptytrash": {
+      "say": [
+        "empty (?:the )?trash"
+      ],
+      "global": true,
+      "label": "empty the Trash",
+      "risk": "confirm",
+      "applescript": [
+        "on voice()",
+        "  tell application \"Finder\"",
+        "    empty trash",
+        "    return \"Trash emptied\"",
+        "  end tell",
+        "end voice"
+      ]
+    }
+  },
+  "tests": [
+    {
+      "say": "new finder window",
+      "verb": "newwindow",
+      "front": "Safari"
+    },
+    {
+      "say": "make a folder called reports",
+      "verb": "newfolder"
+    },
+    {
+      "say": "make a folder called reports",
+      "front": "Safari"
+    },
+    {
+      "say": "move this to the trash",
+      "verb": "trash"
+    },
+    {
+      "say": "empty the trash",
+      "verb": "emptytrash",
+      "front": "Notes"
+    }
+  ]
+}

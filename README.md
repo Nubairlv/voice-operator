@@ -12,7 +12,9 @@ A small native macOS menu-bar app: hold a key, say what you want, and it operate
 - **Models** (Models tab): curated, Overhear-style list — download, switch, delete. Speech uses a bundled whisper.cpp server; the AI helper uses a bundled llama.cpp server with any small GGUF (e.g. Qwen3 0.6B). Downloads over 500 MB ask first; 1 GB of disk is always kept spare.
 - **Connections** (optional): OpenAI-compatible services, Anthropic API, OpenAI Codex or Claude Code CLIs (uses *their* login; this app never reads tokens), or a remote speech service. Keys go in the macOS Keychain; a sample of what would be sent is shown before first use; emails/long numbers can be masked.
 
-## Direct app connections (Apps tab)
+## Direct app connections and app packs (Apps tab)
+Each connected app is described by a small JSON **pack** (`Resources/packs/`), so anyone can add an app without writing Swift: see [docs/PACKS.md](docs/PACKS.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Packs can also talk to MCP tool servers, which only run after you allow them. Check a pack with `VoiceOperator --lint pack.json`.
+
 Connect an app once (macOS asks "Voice Operator wants to control …") and commands go straight to it instead of through the screen: **browsers** (real tab titles/addresses, switch/open/close/reload), **Finder** (new window/folder, move selection to Trash), **Notes**, **Calendar** (read today/tomorrow/next), **Music**, **Mail** (unread count, latest email, start a draft). Mail can never be sent by the app; Trash actions always ask and are refused in hands-free mode. Scripts are fixed templates, spoken text is escaped as data, and results that may be private are shown but never written to the log file. Apps you don't connect keep working through the screen.
 
 ## Hands-free mode

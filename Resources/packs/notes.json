@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "id": "notes",
+  "app": "Notes",
+  "bundle": "com.apple.Notes",
+  "about": "new note, find a note",
+  "verbs": {
+    "newnote": {
+      "say": [
+        "(?:take a note|make a note|jot down|note down|write down)(?: that| saying|:)?\\s+(?<body>.+)",
+        "(?:create |make |start |add )?(?:a )?new note(?: (?:called|titled|named) (?<title>.+?))?(?: (?:saying|that says|with) (?<body>.+))?"
+      ],
+      "global": true,
+      "private": true,
+      "label": "new note",
+      "slots": {
+        "title": "html",
+        "body": "html"
+      },
+      "args": [
+        "title",
+        "body"
+      ],
+      "applescript": [
+        "on voice(t, b)",
+        "  if t is \"\" then",
+        "    if b is \"\" then",
+        "      set t to \"New note\"",
+        "    else if (length of b) > 40 then",
+        "      set t to text 1 thru 40 of b",
+        "    else",
+        "      set t to b",
+        "    end if",
+        "  end if",
+        "  tell application \"Notes\"",
+        "    set n to make new note with properties {name:t, body:t & \"<br>\" & b}",
+        "    show n",
+        "  end tell",
+        "  return \"created note\"",
+        "end voice"
+      ]
+    },
+    "findnote": {
+      "say": [
+        "(?:find|open|show|search)(?: (?:my|the))? notes?(?: (?:about|called|named|on|for))? (?<q>.+)"
+      ],
+      "global": true,
+      "private": true,
+      "label": "find a note",
+      "slots": {
+        "q": "text"
+      },
+      "args": [
+        "q"
+      ],
+      "applescript": [
+        "on voice(q)",
+        "  tell application \"Notes\"",
+        "    set ns to (every note whose name contains q)",
+        "    if (count of ns) is 0 then return \"no note found\"",
+        "    show item 1 of ns",
+        "    activate",
+        "    return \"opened note: \" & (name of item 1 of ns)",
+        "  end tell",
+        "end voice"
+      ]
+    }
+  },
+  "tests": [
+    {
+      "say": "take a note that buy milk",
+      "verb": "newnote",
+      "front": "Safari"
+    },
+    {
+      "say": "find my note about taxes",
+      "verb": "findnote",
+      "front": "Safari"
+    },
+    {
+      "say": "go to the first tab",
+      "front": "Notes"
+    }
+  ]
+}

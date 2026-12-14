@@ -1,0 +1,262 @@
+{
+  "schema": 1,
+  "id": "music",
+  "app": "Music",
+  "bundle": "com.apple.Music",
+  "about": "play, pause, next, what's playing, play from your library",
+  "verbs": {
+    "play": {
+      "say": [
+        "(?:play|resume)(?: the)? music"
+      ],
+      "global": true,
+      "label": "play",
+      "applescript": [
+        "on voice()",
+        "  tell application \"Music\"",
+        "    play",
+        "    return \"playing\"",
+        "  end tell",
+        "end voice"
+      ]
+    },
+    "playbare": {
+      "say": [
+        "play|resume"
+      ],
+      "global": true,
+      "requires_running": true,
+      "label": "play",
+      "applescript": [
+        "on voice()",
+        "  tell application \"Music\"",
+        "    play",
+        "    return \"playing\"",
+        "  end tell",
+        "end voice"
+      ]
+    },
+    "pause": {
+      "say": [
+        "(?:pause|stop)(?: the)? (?:music|song|track)"
+      ],
+      "global": true,
+      "label": "pause",
+      "applescript": [
+        "on voice()",
+        "  tell application \"Music\"",
+        "    pause",
+        "    return \"paused\"",
+        "  end tell",
+        "end voice"
+      ]
+    },
+    "pausebare": {
+      "say": [
+        "pause|stop"
+      ],
+      "when": [
+        "Music"
+      ],
+      "label": "pause",
+      "applescript": [
+        "on voice()",
+        "  tell application \"Music\"",
+        "    pause",
+        "    return \"paused\"",
+        "  end tell",
+        "end voice"
+      ]
+    },
+    "next": {
+      "say": [
+        "(?:next|skip)(?: this| the)? (?:song|track)"
+      ],
+      "global": true,
+      "label": "next track",
+      "applescript": [
+        "on voice()",
+        "  tell application \"Music\"",
+        "    next track",
+        "    return \"next track\"",
+        "  end tell",
+        "end voice"
+      ]
+    },
+    "nextbare": {
+      "say": [
+        "next|skip"
+      ],
+      "when": [
+        "Music"
+      ],
+      "label": "next track",
+      "applescript": [
+        "on voice()",
+        "  tell application \"Music\"",
+        "    next track",
+        "    return \"next track\"",
+        "  end tell",
+        "end voice"
+      ]
+    },
+    "previous": {
+      "say": [
+        "(?:previous|last) (?:song|track)"
+      ],
+      "global": true,
+      "label": "previous track",
+      "applescript": [
+        "on voice()",
+        "  tell application \"Music\"",
+        "    previous track",
+        "    return \"previous track\"",
+        "  end tell",
+        "end voice"
+      ]
+    },
+    "now": {
+      "say": [
+        "what(?:'s| is) playing",
+        "what song is this",
+        "what(?:'s| is) this song"
+      ],
+      "global": true,
+      "private": true,
+      "label": "what's playing",
+      "applescript": [
+        "on voice()",
+        "  tell application \"Music\"",
+        "    if player state is stopped then return \"nothing is playing\"",
+        "    return (name of current track) & \" by \" & (artist of current track) & \" (\" & (player state as text) & \")\"",
+        "  end tell",
+        "end voice"
+      ]
+    },
+    "volup": {
+      "say": [
+        "(?:turn )?(?:the )?music (?:up|louder)",
+        "(?:turn )?(?:the )?volume (?:up|louder)"
+      ],
+      "when": [
+        "Music"
+      ],
+      "label": "volume up",
+      "applescript": [
+        "on voice()",
+        "  tell application \"Music\"",
+        "    set sound volume to ((sound volume) + 10)",
+        "    return \"volume \" & (sound volume)",
+        "  end tell",
+        "end voice"
+      ]
+    },
+    "volupg": {
+      "say": [
+        "(?:turn )?(?:the )?music (?:up|louder)"
+      ],
+      "global": true,
+      "label": "volume up",
+      "applescript": [
+        "on voice()",
+        "  tell application \"Music\"",
+        "    set sound volume to ((sound volume) + 10)",
+        "    return \"volume \" & (sound volume)",
+        "  end tell",
+        "end voice"
+      ]
+    },
+    "voldown": {
+      "say": [
+        "(?:turn )?(?:the )?music (?:down|quieter)",
+        "(?:turn )?(?:the )?volume (?:down|quieter)"
+      ],
+      "when": [
+        "Music"
+      ],
+      "label": "volume down",
+      "applescript": [
+        "on voice()",
+        "  tell application \"Music\"",
+        "    set sound volume to ((sound volume) - 10)",
+        "    return \"volume \" & (sound volume)",
+        "  end tell",
+        "end voice"
+      ]
+    },
+    "voldowng": {
+      "say": [
+        "(?:turn )?(?:the )?music (?:down|quieter)"
+      ],
+      "global": true,
+      "label": "volume down",
+      "applescript": [
+        "on voice()",
+        "  tell application \"Music\"",
+        "    set sound volume to ((sound volume) - 10)",
+        "    return \"volume \" & (sound volume)",
+        "  end tell",
+        "end voice"
+      ]
+    },
+    "playq": {
+      "say": [
+        "play (?:the )?(?:song |track |album |playlist |artist )?(?<q>.+?) (?:in|on) (?:apple )?music"
+      ],
+      "global": true,
+      "private": true,
+      "label": "play from your library",
+      "slots": {
+        "q": "text"
+      },
+      "args": [
+        "q"
+      ],
+      "applescript": [
+        "on voice(q)",
+        "  tell application \"Music\"",
+        "    set r to (search (first library playlist) for q)",
+        "    if (count of r) is 0 then return \"not found in your library\"",
+        "    play item 1 of r",
+        "    return \"playing \" & (name of item 1 of r) & \" by \" & (artist of item 1 of r)",
+        "  end tell",
+        "end voice"
+      ]
+    }
+  },
+  "tests": [
+    {
+      "say": "pause the music",
+      "verb": "pause",
+      "front": "Safari"
+    },
+    {
+      "say": "next song",
+      "verb": "next",
+      "front": "Safari"
+    },
+    {
+      "say": "what's playing",
+      "verb": "now",
+      "front": "Safari"
+    },
+    {
+      "say": "play despacito on music",
+      "verb": "playq",
+      "front": "Safari"
+    },
+    {
+      "say": "next",
+      "verb": "nextbare",
+      "front": "Music"
+    },
+    {
+      "say": "next",
+      "front": "Safari"
+    },
+    {
+      "say": "pause",
+      "front": "Safari"
+    }
+  ]
+}

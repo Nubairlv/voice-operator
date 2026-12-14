@@ -51,18 +51,29 @@ enum SelfTest {
         check("tab score miss", Connectors.score(["gmail"], TabInfo(index: 1, title: "How to X", url: "https://www.youtube.com/")) == 0)
         check("no plan for non-browser", Connectors.plan("go to youtube", front: "Finder") == nil)
 
-        var f = Action(.connector); f.app = "Finder"; f.item = "trash"; check("trash needs confirm", gate(f) == .confirm)
-        f.item = "emptytrash"; check("empty trash needs confirm", gate(f) == .confirm)
-        f.item = "newfolder"; check("new folder allowed", gate(f) == .allow)
-        var mail = Action(.connector); mail.app = "Mail"; mail.item = "send"; check("there is no mail send verb", gate(mail) == .deny)
-        mail.item = "compose"; check("mail draft allowed", gate(mail) == .allow)
-        mail.item = "delete"; check("mail delete denied", gate(mail) == .deny)
-        check("trash verbs refused in hands-free", Connectors.confirmVerbs.contains("trash") && Connectors.confirmVerbs.contains("emptytrash"))
+        func pk(_ p: String, _ v: String) -> Action { var a = Action(.connector); a.app = Packs.pack(p)?.app ?? ""; a.pack = p; a.item = v; a.label = v; return a }
+        check("packs load", Packs.all.count >= 5 && Packs.loadErrors.isEmpty)
+        check("trash needs confirm", gate(pk("finder", "trash")) == .confirm)
+        check("empty trash needs confirm", gate(pk("finder", "emptytrash")) == .confirm)
+        check("new folder allowed", gate(pk("finder", "newfolder")) == .allow)
+        check("mail has no send verb", Packs.pack("mail")?.verbs["send"] == nil && gate(pk("mail", "send")) == .deny)
+        check("mail draft allowed", gate(pk("mail", "compose")) == .allow)
+        check("unknown pack denied", gate(pk("nope", "x")) == .deny)
+        check("every bundled pack passes lint", Packs.all.allSatisfy { p in !Packs.lint(p, all: Packs.all).contains { $0.hasPrefix("✗") } })
+        // slots are DATA: a hostile value comes back byte-for-byte, nothing in it runs
+        let hostile = "x\" & (do shell script \"echo pwned\") & \""
+        let (echoed, _) = Packs.runScript("on voice(q)\n return q\nend voice", args: [hostile]); check("hostile slot is returned as plain data", echoed == hostile)
+        check("lint rejects slot substitution", {
+            let p = Pack(schema: 1, id: "t", app: "Notes", bundle: "com.apple.Notes", about: nil, verbs: ["v": PackVerb(say: ["x"], slots: nil, args: nil, applescript: .text("on voice()\n return \"{q}\"\nend voice"), mcp: nil)], servers: nil, tests: nil)
+            return Packs.lint(p, all: [p]).contains { $0.contains("do not substitute") } }())
+        check("lint rejects shell", {
+            let p = Pack(schema: 1, id: "t", app: "Notes", bundle: "com.apple.Notes", about: nil, verbs: ["v": PackVerb(say: ["x"], slots: nil, args: nil, applescript: .text("on voice()\n do shell script \"ls\"\nend voice"), mcp: nil)], servers: nil, tests: nil)
+            return Packs.lint(p, all: [p]).contains { $0.contains("forbidden") } }())
+        check("risk floor catches delete", Packs.floor("remove_all", PackVerb(say: ["x"], slots: nil, args: nil, applescript: nil, mcp: nil)) == .confirm)
+        check("a pack cannot lower risk", { var v = PackVerb(say: ["x"], slots: nil, args: nil, applescript: nil, mcp: nil); v.risk = "allow"; return Packs.floor("trash_it", v) == .confirm }())
         check("spoken address", Connectors.address("jane at example dot com") == "jane@example.com")
         check("name is not an address", Connectors.address("jane") == nil)
-        var inj = Action(.connector); inj.text = "x\" & (do shell script \"touch /tmp/pwn\") & \""
-        check("quotes in spoken text are escaped in scripts", !(Connectors.template("notes", "findnote", inj) ?? "").contains("\"x\" &"))
-        check("every verb has a template", Connectors.verbs.filter { $0.key != "browser" }.allSatisfy { r, vs in vs.allSatisfy { Connectors.template(r, $0, Action(.connector)) != nil } })
+        check("pack phrase scoped to its app", Packs.hitList("next", front: "Safari", packs: Packs.all).isEmpty && Packs.hitList("next", front: "Music", packs: Packs.all) == ["music.nextbare"])
 
         // Typing into a field is recognised
         check("type-into pattern", rx(Pipeline.typeInto, "type hello in the search box") != nil)
