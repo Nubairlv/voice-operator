@@ -1,0 +1,7 @@
+.build/
+build/
+.swiftpm/
+*.part
+.DS_Store
+# built from source by scripts/build-whisper.sh (MIT, ggml-org/whisper.cpp)
+Resources/whisper/whisper-server
