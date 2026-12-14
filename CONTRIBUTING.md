@@ -8,3 +8,5 @@ The easiest contribution is an **app pack** (one JSON file, no Swift): see [docs
 
 **Safety rules reviewers check:** packs may read and open things freely; anything that sends, deletes, buys or quits must say `risk: confirm`; no shell, no fake typing, no secrets in the file.
 Changes to the gate, the pack engine, MCP or permissions need a maintainer's review and a self-test (`VoiceOperator --selftest`).
+
+**Licence:** by opening a pull request you agree that your contribution is licensed under the project's MIT licence.

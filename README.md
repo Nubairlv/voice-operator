@@ -34,5 +34,5 @@ Dev helpers: `VoiceOperator --cli "go to first tab" --dry`, `--snap` (what the a
 ## Verified so far (on one Mac: M2, 8 GB)
 Tab switching in Brave, menu items, app launching, hold-to-talk → local whisper → action, model download/cancel/select, local AI helper picking among options. **Not verified:** hands-free in a noisy room or with other people talking; the external connections (OpenAI-compatible, Anthropic, Codex, Claude), the confirm dialog click-through, mail search (not ported), non-English speech.
 
-## Licences
-App code: add a licence of your choice before making this public. Bundled/built components: whisper.cpp (MIT), llama.cpp (MIT).
+## Licence
+MIT: see [LICENSE](LICENSE). Bundled components and their notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Downloaded models keep their publishers' licences.
