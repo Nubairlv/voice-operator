@@ -139,7 +139,8 @@ struct AppsView: View {
     var list: [ConnApp] { (Connectors.browsers + Packs.apps).filter { Connectors.installed($0) } }
     func what(_ b: ConnApp) -> String { b.role == "browser" ? "read and switch tabs, open sites" : (Packs.pack(b.role)?.about ?? "") }
     var body: some View {
-        ScrollView { VStack(alignment: .leading, spacing: 14) {
+        _ = tick      // re-read connection states on every tick WITHOUT changing the view's identity (an .id(tick) here rebuilt the page and threw the scroll position away)
+        return ScrollView { VStack(alignment: .leading, spacing: 14) {
             Text("Apps").font(.title3.weight(.semibold))
             Text("Connect an app and Voice Operator can control it directly (read real tab titles, open and close tabs) instead of reading the screen and clicking. It's faster and more exact. Apps you don't connect keep working through the screen.")
                 .font(.callout).foregroundColor(.secondary)
@@ -154,7 +155,7 @@ struct AppsView: View {
             ForEach(Packs.loadErrors, id: \.self) { Text("⚠︎ " + $0).font(.caption).foregroundColor(.orange) }
             if !note.isEmpty { Text(note).font(.caption).foregroundColor(.orange) }
         }.padding(20) }
-        .id(tick).onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in if busy == nil { tick += 1 } }
+        .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in if busy == nil { tick += 1 } }
     }
     func row(_ b: ConnApp) -> some View {
         let st = Connectors.state(b)

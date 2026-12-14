@@ -40,7 +40,7 @@ struct VoiceView: View {
             ScrollView { VStack(spacing: 8) { ForEach(a.entries) { e in card(e) } } }
             Divider()
             HStack { TextField("Or type a command…", text: $typed).textFieldStyle(.roundedBorder).onSubmit(run); Toggle("Preview only", isOn: $dry).toggleStyle(.checkbox); Button("Run", action: run).disabled(typed.isEmpty) }
-        }.padding(20).id(tick).onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in tick += 1; killed = Kill.on }
+        }.padding(20).onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in tick += 1; killed = Kill.on }
     }
     var status: some View {
         let (color, title, sub): (Color, String, String) = killed ? (.red, "Stopped", "Nothing will be done until you resume.") :
