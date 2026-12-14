@@ -20,8 +20,10 @@ enum Actuators {
     static func frontApp() -> String { NSWorkspace.shared.frontmostApplication?.localizedName ?? "" }
 
     // MARK: app resolution (exact > partial > alias > fuzzy for misheard names)
+    private static var appCache: (Date, [URL])?
     static func installedApps() -> [URL] {
-        var out: [URL] = []
+        if let c = appCache, Date().timeIntervalSince(c.0) < 60 { return c.1 }       // scanning 6 folders on every command was wasted time
+        var out: [URL] = []; defer { appCache = (Date(), out) }
         for d in ["/Applications", "/System/Applications", "/System/Library/CoreServices", "/System/Applications/Utilities", "/Applications/Utilities", NSHomeDirectory() + "/Applications"] {
             if let c = try? FileManager.default.contentsOfDirectory(atPath: d) { out += c.filter { $0.hasSuffix(".app") }.map { URL(fileURLWithPath: d + "/" + $0) } }
         }

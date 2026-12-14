@@ -12,7 +12,7 @@ final class HandsFree: ObservableObject {
     var onChange: ((Bool) -> Void)?
 
     // tuning
-    let preRoll = 0.3, endSilence = 0.7, minSpeech = 0.3, maxSpeech = 15.0
+    let preRoll = 0.3, endSilence = 0.6, minSpeech = 0.3, maxSpeech = 15.0
     var idleTimeout: TimeInterval = 120
     private let engine = AVAudioEngine()
     private var fmt: AVAudioFormat?
@@ -37,6 +37,7 @@ final class HandsFree: ObservableObject {
         input.installTap(onBus: 0, bufferSize: 2048, format: f) { [weak self] buf, _ in self?.process(buf) }
         do { try engine.start() } catch { ActionLog.write(["action": "handsfree", "status": "error", "detail": "\(error)"]); return }
         speaking = false; speech = []; ring = []; ringSeconds = 0; lastActivity = Date(); pending = []
+        if Settings.shared.sttKind == .local, !Settings.shared.sttModelPath.isEmpty { Task { try? await LocalWhisper.shared.ensure(model: Settings.shared.sttModelPath) } }
         DispatchQueue.main.async {
             self.on = true; self.onChange?(true); Activity.shared.phase = "handsfree"
             self.timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.watch() }

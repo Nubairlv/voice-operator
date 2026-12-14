@@ -17,12 +17,12 @@ final class Pipeline {
     static let typeInto = #"^(?:please\s+)?(?:type|write|enter|put)\s+(.+?)\s+(?:in|into|in to|on)\s+(?:the\s+)?(.+?)(?:\s+(?:field|box|bar))?$"#
     /// "type hello in the search box [then press enter]": find the field on screen, focus it, type, then continue with the rest.
     /// Never types blindly: if no field matches, nothing happens.
-    func typeIntoPlan(_ text: String) -> [Action]?? {
+    func typeIntoPlan(_ text: String, snap: Snapshot? = nil) -> [Action]?? {
         let parts = text.components(separatedBy: " then ")
         guard let m = rx(Pipeline.typeInto, parts[0].trimmingCharacters(in: CharacterSet(charactersIn: ".!? ")).lowercased()) else { return .none }
         let original = parts[0].trimmingCharacters(in: CharacterSet(charactersIn: ".!? "))
         let what = rx(Pipeline.typeInto, original).map { $0[1] } ?? m[1]
-        let (best, score, _) = Context.resolve("click the \(m[2]) field", AX.snapshot())
+        let (best, score, _) = Context.resolve("click the \(m[2]) field", snap ?? AX.snapshot())
         guard var focus = best, score >= 0.5, focus.kind == .ui else { return .some(nil) }
         focus.tier = "context"
         var t = Action(.type); t.text = what
@@ -31,13 +31,14 @@ final class Pipeline {
         return .some(plan)
     }
 
-    func handle(_ text: String) async -> [String] {
-        if let plan = typeIntoPlan(text) { guard let p = plan else { ActionLog.write(["action": "none", "verdict": "-", "status": "no-field"]); onLine("couldn't find that field on screen"); return [] }; return run(p) }
+    /// `snap` lets the caller pass a screen read it already made (e.g. while the speech was being transcribed).
+    func handle(_ text: String, snap: Snapshot? = nil) async -> [String] {
+        if let plan = typeIntoPlan(text, snap: snap) { guard let p = plan else { ActionLog.write(["action": "none", "verdict": "-", "status": "no-field"]); onLine("couldn't find that field on screen"); return [] }; return run(p) }
         var acts = Grammar.parse(text)
         var cands: [Candidate] = []
         let guess = acts?.count == 1 && (acts![0].kind == .openApp || acts![0].kind == .quitApp || (acts![0].kind == .key && !Pipeline.pureKey(text)))
         if acts == nil || guess {
-            let snap = AX.snapshot()
+            let snap = snap ?? AX.snapshot()
             if !snap.error.isEmpty { onLine("context unavailable: \(snap.error)") }
             let (best, score, c) = Context.resolve(text, snap); cands = c.filter { $0.score >= 0.35 }
             if acts == nil { if let b = best { acts = [b] } }
@@ -68,7 +69,7 @@ final class Pipeline {
 
     func run(_ list: [Action]) -> [String] {
         var results: [String] = []
-        for var a in list {
+        for (idx, var a) in list.enumerated() {
             if Kill.on { ActionLog.write(["action": a.kind.rawValue, "status": "killed"]); onLine("KILL SWITCH active"); results.append("killed"); break }
             if let err = prepare(&a) { ActionLog.write(["action": a.kind.rawValue, "tier": a.tier, "status": "error", "detail": err]); onLine("\(a.kind.rawValue): \(err)"); results.append("error"); continue }
             let input: Set<Kind> = [.key, .type, .click, .scroll, .menu, .ui]
@@ -85,7 +86,7 @@ final class Pipeline {
             else { (status, detail) = Actuators.perform(a); if v == .confirm { e["confirmed"] = true } }
             e["status"] = status; if !detail.isEmpty && a.kind != .type { e["detail"] = String(detail.prefix(120)) }
             ActionLog.write(e); results.append(status)
-            if [.ui, .click, .menu].contains(a.kind) && status == "ok" { Thread.sleep(forTimeInterval: 0.3) }   // let the screen settle before the next step
+            if idx < list.count - 1 && [.ui, .click, .menu].contains(a.kind) && status == "ok" { Thread.sleep(forTimeInterval: 0.3) }   // let the screen settle before the next step
             onLine("[\(a.tier)] \(a.kind.rawValue) \(v.rawValue)(\(why)) -> \(status)" + (detail.isEmpty ? "" : ": \(detail)"))
         }
         return results

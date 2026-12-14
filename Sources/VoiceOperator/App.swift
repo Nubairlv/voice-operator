@@ -35,7 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let p = Pipeline.shared
         p.confirm = { AppDelegate.ask("Voice Operator wants to:", $0) }
         p.onLine = { Activity.shared.add($0) }
-        Recorder.shared.onPhase = { ph in DispatchQueue.main.async { Activity.shared.phase = ph } }
+        Recorder.shared.onPhase = { ph in DispatchQueue.main.async { Activity.shared.phase = ph }; if ph == "listening", self.s.sttKind == .local, !self.s.sttModelPath.isEmpty { Task { try? await LocalWhisper.shared.ensure(model: self.s.sttModelPath) } } }   // load the speech model while the user is still talking
         p.picker = { r, o in await Providers.picker(Settings.shared, consent: AppDelegate.askConsent)?(r, o) }
         if let e = Recorder.shared.register(key: s.hotkeyKey, mods: s.hotkeyMods) { hotkeyNote = e; print("hotkey:", e) }
         Recorder.shared.onFinished = { wav in Task { await self.handleAudio(wav) } }
@@ -43,12 +43,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     func handleAudio(_ wav: URL) async {
         do {
-            let hints = Actuators.installedApps().map { $0.deletingPathExtension().lastPathComponent } + AX.snapshot().els.prefix(40).map { $0.label }
+            let t0 = Date()
+            // One screen read (~0.1 s) serves both as speech hints and, below, as the context the command is resolved against.
+            let snap = await Task.detached { AX.snapshot() }.value
+            let hints = Actuators.installedApps().map { $0.deletingPathExtension().lastPathComponent } + snap.els.prefix(40).map { $0.label }
             let text = try await STT.transcribe(wav, s, hints: hints).trimmingCharacters(in: CharacterSet(charactersIn: " .!?"))
+            let tSTT = Date().timeIntervalSince(t0)
             guard !text.isEmpty else { Recorder.shared.sound("Basso"); DispatchQueue.main.async { Activity.shared.phase = "idle" }; return }
             ActionLog.write(["action": "heard", "len": text.count])
             Activity.shared.begin(text)
-            let r = await Pipeline.shared.handle(text); Activity.shared.finish(r)
+            let r = await Pipeline.shared.handle(text, snap: snap); let tAll = Date().timeIntervalSince(t0); Activity.shared.add(String(format: "⏱ %.1f s to understand speech, %.1f s total", tSTT, tAll)); ActionLog.write(["action": "timing", "stt_ms": Int(tSTT * 1000), "total_ms": Int(tAll * 1000)]); Activity.shared.finish(r)
             DispatchQueue.main.async { Activity.shared.phase = "idle" }
             Recorder.shared.sound(!r.isEmpty && r.allSatisfy({ $0 == "ok" }) ? "Tink" : "Pop")
         } catch { ActionLog.write(["action": "stt", "status": "error", "detail": String(describing: error).prefix(100).description]); Activity.shared.begin("(couldn't transcribe)"); Activity.shared.add("\(error.localizedDescription)"); Activity.shared.finish([]); Recorder.shared.sound("Basso"); DispatchQueue.main.async { Activity.shared.phase = "idle" } }
