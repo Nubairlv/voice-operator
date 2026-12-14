@@ -1,5 +1,7 @@
 # Voice Operator
 
+**[Project page](docs/index.html)** (open locally, or enable GitHub Pages on the `/docs` folder to publish it).
+
 A small native macOS menu-bar app: hold a key, say what you want, and it operates the app in front of you — switch tabs, press buttons, open apps and folders, use menu items, press keys, type, scroll. Local-first: speech recognition and the optional AI helper both run on your Mac. Outside AI services are optional, off by default, and always behind a safety gate.
 
 **Status: early prototype (v0.1).** It works for the cases listed under "Verified" below; expect rough edges.
