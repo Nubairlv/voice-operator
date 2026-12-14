@@ -33,17 +33,30 @@ enum Actuators {
         for i in 1...x.count { var cur = [i]; for j in 1...y.count { cur.append(min(prev[j] + 1, cur[j-1] + 1, prev[j-1] + (x[i-1] == y[j-1] ? 0 : 1))) }; prev = cur }
         return 1 - Double(prev[y.count]) / Double(max(x.count, y.count))
     }
-    static func resolveApp(_ name: String) -> URL? {
+    static let browsers: Set<String> = ["Brave Browser", "Google Chrome", "Safari", "Arc", "Firefox", "Microsoft Edge", "Opera", "Vivaldi"]
+    /// Well-known sites, so "go to youtube" means the website when a browser is in front (never a lookalike app).
+    static let sites: [String: String] = ["youtube": "youtube.com", "gmail": "mail.google.com", "google": "google.com", "github": "github.com", "twitter": "x.com", "x": "x.com", "reddit": "reddit.com", "linkedin": "linkedin.com", "facebook": "facebook.com", "instagram": "instagram.com", "amazon": "amazon.com", "netflix": "netflix.com", "wikipedia": "wikipedia.org", "google maps": "maps.google.com", "maps": "maps.google.com", "google drive": "drive.google.com", "drive": "drive.google.com", "google docs": "docs.google.com", "google calendar": "calendar.google.com", "calendar": "calendar.google.com", "chatgpt": "chatgpt.com", "claude": "claude.ai", "stack overflow": "stackoverflow.com", "hacker news": "news.ycombinator.com", "google translate": "translate.google.com", "translate": "translate.google.com", "whatsapp": "web.whatsapp.com", "spotify": "open.spotify.com", "twitch": "twitch.tv", "pinterest": "pinterest.com", "ebay": "ebay.com", "bbc": "bbc.com", "cnn": "cnn.com"]
+    /// "youtube" -> https://youtube.com, "example.org" -> https://example.org, otherwise nil (never guess an unknown word).
+    static func siteURL(_ spoken: String) -> URL? {
+        var n = spoken.lowercased().trimmingCharacters(in: .whitespaces.union(.punctuationCharacters)); n = n.replacingOccurrences(of: #"\s+(?:website|site|dot com|\.com)$"#, with: "", options: .regularExpression)
+        if let d = sites[n] { return URL(string: "https://" + d) }
+        if n.range(of: #"^[a-z0-9][a-z0-9-]*(\.[a-z0-9-]+)+$"#, options: .regularExpression) != nil { return URL(string: "https://" + n) }
+        return nil
+    }
+    /// loose = also prefix and fuzzy matches (speech-to-text misspellings); strict = exact name or alias only.
+    static func resolveApp(_ name: String, loose: Bool = true) -> URL? {
         let n = name.lowercased().trimmingCharacters(in: .whitespaces); if n.isEmpty { return nil }
         let apps = installedApps()
         let alias = ["outlook": "microsoft outlook", "word": "microsoft word", "excel": "microsoft excel", "braid": "brave browser", "brave": "brave browser", "brain": "brave browser", "bravo": "brave browser"]
-        let stem = { (u: URL) in u.deletingPathExtension().lastPathComponent.lowercased() }
+        let stem = { (u: URL) in u.deletingPathExtension().lastPathComponent.lowercased().replacingOccurrences(of: "™", with: "").replacingOccurrences(of: "®", with: "").trimmingCharacters(in: .whitespaces) }
         if let a = apps.first(where: { stem($0) == n }) { return a }
         if let al = alias[n], let a = apps.first(where: { stem($0) == al }) { return a }
-        if let a = apps.filter({ stem($0).contains(n) }).sorted(by: { stem($0).count < stem($1).count }).first { return a }
+        if !loose { return nil }
+        // loose: the spoken name must START the app name (or follow "microsoft "), never sit in the middle ("youtube" must not find "Adblock for YouTube")
+        if let a = apps.filter({ let s = stem($0); return s.hasPrefix(n + " ") || s.hasPrefix(n) || s.hasPrefix("microsoft " + n) }).sorted(by: { stem($0).count < stem($1).count }).first { return a }
         if n.count >= 4 {
-            var best: (Double, URL)? = nil
-            for a in apps { for w in [stem(a)] + stem(a).split(separator: " ").map(String.init) { let s = similarity(n, w); if s >= 0.75, s > (best?.0 ?? 0) { best = (s, a) } } }
+            var best: (Double, URL)? = nil   // compare to the full name or its FIRST word only; a middle word ("Adblock for YouTube") is not the app
+            for a in apps { for w in [stem(a), stem(a).split(separator: " ").first.map(String.init) ?? ""] { let s = similarity(n, w); if s >= 0.75, s > (best?.0 ?? 0) { best = (s, a) } } }
             return best?.1
         }
         return nil
@@ -72,6 +85,13 @@ enum Actuators {
             let n = a.name.lowercased()
             guard let r = NSWorkspace.shared.runningApplications.first(where: { ($0.localizedName ?? "").lowercased() == n }) else { return ("error", "not running") }
             return r.terminate() ? ("ok", a.name) : ("error", "terminate refused")
+        case .openURL:
+            guard let u = URL(string: a.text) else { return ("error", "bad address") }
+            guard let app = NSWorkspace.shared.frontmostApplication?.bundleURL, browsers.contains(frontApp()) else { return NSWorkspace.shared.open(u) ? ("ok", (u.host ?? "site") + " (default browser)") : ("error", "could not open") }
+            let sem = DispatchSemaphore(value: 0); var err: Error?
+            NSWorkspace.shared.open([u], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration()) { _, e in err = e; sem.signal() }
+            _ = sem.wait(timeout: .now() + 8)
+            return err == nil ? ("ok", u.host ?? "site") : ("error", err!.localizedDescription)
         case .openPath: return NSWorkspace.shared.open(URL(fileURLWithPath: a.path)) ? ("ok", URL(fileURLWithPath: a.path).lastPathComponent) : ("error", "could not open")
         case .key: return pressKey(a)
         case .type: return typeText(a.text)

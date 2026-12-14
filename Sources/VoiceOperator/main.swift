@@ -15,6 +15,7 @@ if args.count > 1 && args[1] == "--snap" {
     exit(0)
 }
 
+if args.count > 1 && args[1] == "--selftest" { exit(SelfTest.run()) }
 if args.count > 1 && args[1] == "--scan" { for m in ModelStore.scan() { print(m.source, "|", m.name, "|", ModelStore.gb(m.bytes)) }; print("free:", ModelStore.gb(ModelStore.freeDisk())); exit(0) }
 if args.count > 2 && args[1] == "--search" {
     Task { do { let r = try await ModelStore.search(args[2], stt: args.contains("--stt")); print(r.prefix(6).joined(separator: "\n"))

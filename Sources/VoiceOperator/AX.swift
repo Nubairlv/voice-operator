@@ -30,6 +30,7 @@ enum AX {
         if let t = str(e, "AXTitle") { return t }
         if let d = str(e, "AXDescription") { return d }
         if let h = at(e, "AXTitleUIElement") { let el = h as! AXUIElement; if let t = str(el, "AXValue") ?? str(el, "AXTitle") { return t } }
+        if let ph = str(e, "AXPlaceholderValue"), !ph.isEmpty { return ph }                 // a text field's grey hint text
         if let v = at(e, "AXValue") as? String, !v.isEmpty { return v }
         if let h = str(e, "AXHelp") { return h }
         return firstText(e, 3) ?? ""

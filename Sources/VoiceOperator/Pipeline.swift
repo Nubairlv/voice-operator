@@ -14,7 +14,25 @@ final class Pipeline {
     static let keyWords: Set<String> = Set(Actuators.keycodes.keys).union(["command", "cmd", "control", "ctrl", "option", "alt", "shift", "plus", "key", "times", "time", "twice", "once", "then", "the", "a", "press", "hit", "push", "please", "arrow", "page", "up", "down", "left", "right", "enter", "escape", "and", "tab", "space", "delete", "return"]).union(Context.ord.keys)
     static func pureKey(_ t: String) -> Bool { t.lowercased().split(whereSeparator: { !($0.isLetter || $0.isNumber) }).allSatisfy { keyWords.contains(String($0)) || Int($0) != nil } }
 
+    static let typeInto = #"^(?:please\s+)?(?:type|write|enter|put)\s+(.+?)\s+(?:in|into|in to|on)\s+(?:the\s+)?(.+?)(?:\s+(?:field|box|bar))?$"#
+    /// "type hello in the search box [then press enter]": find the field on screen, focus it, type, then continue with the rest.
+    /// Never types blindly: if no field matches, nothing happens.
+    func typeIntoPlan(_ text: String) -> [Action]?? {
+        let parts = text.components(separatedBy: " then ")
+        guard let m = rx(Pipeline.typeInto, parts[0].trimmingCharacters(in: CharacterSet(charactersIn: ".!? ")).lowercased()) else { return .none }
+        let original = parts[0].trimmingCharacters(in: CharacterSet(charactersIn: ".!? "))
+        let what = rx(Pipeline.typeInto, original).map { $0[1] } ?? m[1]
+        let (best, score, _) = Context.resolve("click the \(m[2]) field", AX.snapshot())
+        guard var focus = best, score >= 0.5, focus.kind == .ui else { return .some(nil) }
+        focus.tier = "context"
+        var t = Action(.type); t.text = what
+        var plan = [focus, t]
+        if parts.count > 1 { guard let rest = Grammar.parse(parts.dropFirst().joined(separator: " then ")) else { return .some(nil) }; plan += rest }
+        return .some(plan)
+    }
+
     func handle(_ text: String) async -> [String] {
+        if let plan = typeIntoPlan(text) { guard let p = plan else { ActionLog.write(["action": "none", "verdict": "-", "status": "no-field"]); onLine("couldn't find that field on screen"); return [] }; return run(p) }
         var acts = Grammar.parse(text)
         var cands: [Candidate] = []
         let guess = acts?.count == 1 && (acts![0].kind == .openApp || acts![0].kind == .quitApp || (acts![0].kind == .key && !Pipeline.pureKey(text)))
@@ -24,6 +42,13 @@ final class Pipeline {
             let (best, score, c) = Context.resolve(text, snap); cands = c.filter { $0.score >= 0.35 }
             if acts == nil { if let b = best { acts = [b] } }
             else if acts![0].kind == .key { acts = best.map { [$0] } ?? acts }
+            else if acts![0].kind == .openApp, Actuators.resolveApp(acts![0].name, loose: false) == nil {
+                // Not an exact app name. Order: something on screen (a tab, link, button) -> a well-known website in the browser -> a close app-name match.
+                let nm = acts![0].name
+                if let b = best, score >= 0.7 { acts = [b] }
+                else if let u = Actuators.siteURL(nm) { var a = Action(.openURL); a.text = u.absoluteString; a.tier = "context"; acts = [a] }
+                else if Actuators.resolveApp(nm) == nil { acts = best.map { [$0] } }      // not an app at all -> must be something on screen
+            }
             else if let p = Actuators.resolveApp(acts![0].name) {
                 if let b = best {
                     let nm = acts![0].name.lowercased(), stem = p.deletingPathExtension().lastPathComponent.lowercased()
@@ -60,6 +85,7 @@ final class Pipeline {
             else { (status, detail) = Actuators.perform(a); if v == .confirm { e["confirmed"] = true } }
             e["status"] = status; if !detail.isEmpty && a.kind != .type { e["detail"] = String(detail.prefix(120)) }
             ActionLog.write(e); results.append(status)
+            if [.ui, .click, .menu].contains(a.kind) && status == "ok" { Thread.sleep(forTimeInterval: 0.3) }   // let the screen settle before the next step
             onLine("[\(a.tier)] \(a.kind.rawValue) \(v.rawValue)(\(why)) -> \(status)" + (detail.isEmpty ? "" : ": \(detail)"))
         }
         return results

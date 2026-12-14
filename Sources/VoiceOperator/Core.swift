@@ -1,7 +1,7 @@
 import Foundation
 import AppKit
 
-enum Kind: String { case openApp, quitApp, openPath, key, type, click, scroll, menu, ui }
+enum Kind: String { case openApp, quitApp, openPath, openURL, key, type, click, scroll, menu, ui }
 
 struct Action {
     var kind: Kind
@@ -92,7 +92,10 @@ enum Gate {
         case .openApp, .quitApp:
             let n = a.name.lowercased()
             if n.isEmpty || credentialApps.contains(where: { n.contains($0) }) || n.contains("keychain") || n.contains("password") { return (.deny, "credential app or unresolved name") }
-            return a.kind == .quitApp ? (.confirm, "quit app") : (.allow, "open app")
+            return a.kind == .quitApp ? (.confirm, "quit app") : (.allow, "open app: \(a.name)")
+        case .openURL:
+            guard let u = URL(string: a.text), u.scheme == "https", u.host != nil else { return (.deny, "not a plain https address") }
+            return (.allow, "open website in your browser")
         case .openPath:
             if a.path.isEmpty { return (.deny, "unresolved path") }
             let u = URL(fileURLWithPath: a.path); let nm = u.lastPathComponent.lowercased()
