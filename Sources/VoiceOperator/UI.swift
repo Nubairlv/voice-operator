@@ -120,8 +120,8 @@ struct ConnectionsView: View {
 }
 
 // MARK: - Shell
-enum Section: String, CaseIterable, Identifiable { case voice = "Voice", models = "Models", connections = "Connections"; var id: String { rawValue }
-    var icon: String { ["Voice": "mic.fill", "Models": "square.stack.3d.down.right", "Connections": "link"][rawValue] ?? "circle" } }
+enum Section: String, CaseIterable, Identifiable { case voice = "Voice", models = "Models", apps = "Apps", connections = "Connections"; var id: String { rawValue }
+    var icon: String { ["Voice": "mic.fill", "Models": "square.stack.3d.down.right", "Apps": "puzzlepiece.extension", "Connections": "link"][rawValue] ?? "circle" } }
 
 struct RootView: View {
     @State var sel: Section = .voice
@@ -134,7 +134,7 @@ struct RootView: View {
                 }
                 Spacer()
             }.padding(12).frame(width: 170).background(Color.primary.opacity(0.04))
-            Group { switch sel { case .voice: VoiceView(); case .models: ModelsView(); case .connections: ConnectionsView() } }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            Group { switch sel { case .voice: VoiceView(); case .models: ModelsView(); case .apps: AppsView(); case .connections: ConnectionsView() } }.frame(maxWidth: .infinity, maxHeight: .infinity)
         }.frame(width: 760, height: 540)
     }
 }

@@ -1,7 +1,7 @@
 import Foundation
 import AppKit
 
-enum Kind: String { case openApp, quitApp, openPath, openURL, key, type, click, scroll, menu, ui }
+enum Kind: String { case openApp, quitApp, openPath, openURL, connector, key, type, click, scroll, menu, ui }
 
 struct Action {
     var kind: Kind
@@ -93,6 +93,10 @@ enum Gate {
             let n = a.name.lowercased()
             if n.isEmpty || credentialApps.contains(where: { n.contains($0) }) || n.contains("keychain") || n.contains("password") { return (.deny, "credential app or unresolved name") }
             return a.kind == .quitApp ? (.confirm, "quit app") : (.allow, "open app: \(a.name)")
+        case .connector:
+            guard let b = Connectors.browser(named: a.app), ["tab", "newtab", "close", "reload", "back", "forward"].contains(a.item) else { return (.deny, "unknown connector action") }
+            if a.item == "newtab", !a.text.isEmpty { guard let u = URL(string: a.text), u.scheme == "https" || u.scheme == "http", u.host != nil else { return (.deny, "not a plain web address") } }
+            _ = b; return (.allow, "\(a.app): \(a.label)")
         case .openURL:
             guard let u = URL(string: a.text), u.scheme == "https", u.host != nil else { return (.deny, "not a plain https address") }
             return (.allow, "open website in your browser")

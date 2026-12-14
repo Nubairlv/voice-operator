@@ -34,6 +34,9 @@ final class Pipeline {
     /// `snap` lets the caller pass a screen read it already made (e.g. while the speech was being transcribed).
     func handle(_ text: String, snap: Snapshot? = nil) async -> [String] {
         if let plan = typeIntoPlan(text, snap: snap) { guard let p = plan else { ActionLog.write(["action": "none", "verdict": "-", "status": "no-field"]); onLine("couldn't find that field on screen"); return [] }; return run(p) }
+        if let c = Connectors.plan(text, front: Actuators.frontApp()) {
+            if strict && c.item == "close" { ActionLog.write(["action": "none", "status": "close-not-allowed-hands-free"]); onLine("closing by hands-free voice is off; use the push-to-talk key"); return [] }
+            return run([c]) }
         var acts = Grammar.parse(text)
         var cands: [Candidate] = []
         let guess = acts?.count == 1 && (acts![0].kind == .openApp || acts![0].kind == .quitApp || (acts![0].kind == .key && !Pipeline.pureKey(text)))

@@ -7,6 +7,12 @@ if args.count > 2 && args[1] == "--cli" {
     let t = Task { _ = await p.handle(args[2]); exit(0) }; _ = t
     RunLoop.main.run()
 }
+if args.count > 1 && args[1] == "--conn" {      // test: connection state of each browser (+ tab list with an 8 s watchdog)
+    for b in Connectors.browsers { print(b.name, "->", Connectors.state(b, ask: false).rawValue) }
+    DispatchQueue.global().asyncAfter(deadline: .now() + 8) { print("TIMEOUT: the tab list call did not return (an unanswered macOS permission prompt?)"); exit(2) }
+    DispatchQueue.global().async { if let b = Connectors.browser(named: "Brave Browser"), let r = Connectors.tabs(b) { print("active:", r.active, "tabs:", r.tabs.map { "\($0.index) \($0.title.prefix(25))" }) } else { print("tabs: nil") }; exit(0) }
+    RunLoop.main.run()
+}
 if args.count > 1 && args[1] == "--snap" {
     let s = AX.snapshot()
     print("app=\(s.app) window=\(s.window) els=\(s.els.count) menu=\(s.items.count) err=\(s.error)")

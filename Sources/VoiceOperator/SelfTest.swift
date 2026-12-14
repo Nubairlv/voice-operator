@@ -39,6 +39,18 @@ enum SelfTest {
         check("youtube is not the adblock app", Actuators.resolveApp("youtube")?.lastPathComponent.lowercased().contains("adblock") != true)
         check("exact app still found", Actuators.resolveApp("finder", loose: false) != nil)
 
+        // Connectors
+        var c = Action(.connector); c.app = "Brave Browser"; c.item = "tab"; check("connector tab allowed", gate(c) == .allow)
+        c.item = "newtab"; c.text = "https://example.com"; check("connector https allowed", gate(c) == .allow)
+        c.text = "javascript:alert(1)"; check("connector javascript denied", gate(c) == .deny)
+        c.text = "file:///etc/passwd"; check("connector file url denied", gate(c) == .deny)
+        c.item = "runscript"; check("connector unknown verb denied", gate(c) == .deny)
+        c.item = "tab"; c.app = "Terminal"; check("connector unknown app denied", gate(c) == .deny)
+        check("escape quotes", Connectors.esc("a\"b\\c") == "a\\\"b\\\\c")
+        check("tab score by host", Connectors.score(["youtube"], TabInfo(index: 1, title: "How to X", url: "https://www.youtube.com/watch?v=1")) == 1)
+        check("tab score miss", Connectors.score(["gmail"], TabInfo(index: 1, title: "How to X", url: "https://www.youtube.com/")) == 0)
+        check("no plan for non-browser", Connectors.plan("go to youtube", front: "Finder") == nil)
+
         // Typing into a field is recognised
         check("type-into pattern", rx(Pipeline.typeInto, "type hello in the search box") != nil)
         check("plain type is not type-into", rx(Pipeline.typeInto, "type hello world") == nil)
