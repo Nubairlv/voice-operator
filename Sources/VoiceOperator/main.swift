@@ -7,8 +7,18 @@ if args.count > 2 && args[1] == "--cli" {
     let t = Task { _ = await p.handle(args[2]); exit(0) }; _ = t
     RunLoop.main.run()
 }
+if args.count > 1 && args[1] == "--connscripts" {      // test: every script template must at least COMPILE (nothing is run)
+    var bad = 0, n = 0
+    for (role, vs) in Connectors.verbs where role != "browser" { for v in vs.sorted() {
+        var a = Action(.connector); a.item = v; a.text = "Test \"quoted\" text"; a.spec = "body & <b>"; a.query = "a@b.co"
+        guard let src = Connectors.template(role, v, a) else { print("NO TEMPLATE", role, v); bad += 1; continue }
+        n += 1; var err: NSDictionary?; let ok = NSAppleScript(source: src)?.compileAndReturnError(&err) ?? false
+        if !ok { bad += 1; print("DOES NOT COMPILE", role, v, (err?[NSAppleScript.errorMessage] as? String) ?? "") } } }
+    for b in [Connectors.browsers[0], Connectors.browsers[5]] { _ = b }
+    print(bad == 0 ? "all \(n) app scripts compile" : "\(bad) problem(s)"); exit(bad == 0 ? 0 : 1)
+}
 if args.count > 1 && args[1] == "--conn" {      // test: connection state of each browser (+ tab list with an 8 s watchdog)
-    for b in Connectors.browsers { print(b.name, "->", Connectors.state(b, ask: false).rawValue) }
+    for b in Connectors.browsers + Connectors.others { print(b.name, "->", Connectors.state(b, ask: false).rawValue) }
     DispatchQueue.global().asyncAfter(deadline: .now() + 8) { print("TIMEOUT: the tab list call did not return (an unanswered macOS permission prompt?)"); exit(2) }
     DispatchQueue.global().async { if let b = Connectors.browser(named: "Brave Browser"), let r = Connectors.tabs(b) { print("active:", r.active, "tabs:", r.tabs.map { "\($0.index) \($0.title.prefix(25))" }) } else { print("tabs: nil") }; exit(0) }
     RunLoop.main.run()

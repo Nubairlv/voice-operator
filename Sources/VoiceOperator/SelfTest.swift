@@ -51,6 +51,19 @@ enum SelfTest {
         check("tab score miss", Connectors.score(["gmail"], TabInfo(index: 1, title: "How to X", url: "https://www.youtube.com/")) == 0)
         check("no plan for non-browser", Connectors.plan("go to youtube", front: "Finder") == nil)
 
+        var f = Action(.connector); f.app = "Finder"; f.item = "trash"; check("trash needs confirm", gate(f) == .confirm)
+        f.item = "emptytrash"; check("empty trash needs confirm", gate(f) == .confirm)
+        f.item = "newfolder"; check("new folder allowed", gate(f) == .allow)
+        var mail = Action(.connector); mail.app = "Mail"; mail.item = "send"; check("there is no mail send verb", gate(mail) == .deny)
+        mail.item = "compose"; check("mail draft allowed", gate(mail) == .allow)
+        mail.item = "delete"; check("mail delete denied", gate(mail) == .deny)
+        check("trash verbs refused in hands-free", Connectors.confirmVerbs.contains("trash") && Connectors.confirmVerbs.contains("emptytrash"))
+        check("spoken address", Connectors.address("jane at example dot com") == "jane@example.com")
+        check("name is not an address", Connectors.address("jane") == nil)
+        var inj = Action(.connector); inj.text = "x\" & (do shell script \"touch /tmp/pwn\") & \""
+        check("quotes in spoken text are escaped in scripts", !(Connectors.template("notes", "findnote", inj) ?? "").contains("\"x\" &"))
+        check("every verb has a template", Connectors.verbs.filter { $0.key != "browser" }.allSatisfy { r, vs in vs.allSatisfy { Connectors.template(r, $0, Action(.connector)) != nil } })
+
         // Typing into a field is recognised
         check("type-into pattern", rx(Pipeline.typeInto, "type hello in the search box") != nil)
         check("plain type is not type-into", rx(Pipeline.typeInto, "type hello world") == nil)

@@ -12,6 +12,9 @@ A small native macOS menu-bar app: hold a key, say what you want, and it operate
 - **Models** (Models tab): curated, Overhear-style list — download, switch, delete. Speech uses a bundled whisper.cpp server; the AI helper uses a bundled llama.cpp server with any small GGUF (e.g. Qwen3 0.6B). Downloads over 500 MB ask first; 1 GB of disk is always kept spare.
 - **Connections** (optional): OpenAI-compatible services, Anthropic API, OpenAI Codex or Claude Code CLIs (uses *their* login; this app never reads tokens), or a remote speech service. Keys go in the macOS Keychain; a sample of what would be sent is shown before first use; emails/long numbers can be masked.
 
+## Direct app connections (Apps tab)
+Connect an app once (macOS asks "Voice Operator wants to control …") and commands go straight to it instead of through the screen: **browsers** (real tab titles/addresses, switch/open/close/reload), **Finder** (new window/folder, move selection to Trash), **Notes**, **Calendar** (read today/tomorrow/next), **Music**, **Mail** (unread count, latest email, start a draft). Mail can never be sent by the app; Trash actions always ask and are refused in hands-free mode. Scripts are fixed templates, spoken text is escaped as data, and results that may be private are shown but never written to the log file. Apps you don't connect keep working through the screen.
+
 ## Hands-free mode
 Tap the push-to-talk key once (or use the menu / Voice page button) and keep giving commands one after another; no key presses. Say "stop listening", press Stop everything, lock the screen, or wait 2 minutes of silence to end it. The mic indicator stays on while it's listening. Hands-free is stricter than push-to-talk: it won't click plain text on a guess, and it ignores speech that isn't a command.
 

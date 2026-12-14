@@ -35,7 +35,7 @@ final class Pipeline {
     func handle(_ text: String, snap: Snapshot? = nil) async -> [String] {
         if let plan = typeIntoPlan(text, snap: snap) { guard let p = plan else { ActionLog.write(["action": "none", "verdict": "-", "status": "no-field"]); onLine("couldn't find that field on screen"); return [] }; return run(p) }
         if let c = Connectors.plan(text, front: Actuators.frontApp()) {
-            if strict && c.item == "close" { ActionLog.write(["action": "none", "status": "close-not-allowed-hands-free"]); onLine("closing by hands-free voice is off; use the push-to-talk key"); return [] }
+            if strict && Connectors.confirmVerbs.union(["close"]).contains(c.item) { ActionLog.write(["action": "none", "status": "close-not-allowed-hands-free"]); onLine("closing by hands-free voice is off; use the push-to-talk key"); return [] }
             return run([c]) }
         var acts = Grammar.parse(text)
         var cands: [Candidate] = []
@@ -87,7 +87,7 @@ final class Pipeline {
             else if v == .confirm && !confirm("\(a.kind.rawValue) [\(front.isEmpty ? "system" : front)] — \(why)") { status = "refused" }
             else if input.contains(a.kind) && refocus(evaluated, front) { status = "aborted"; detail = "frontmost app changed since the gate evaluated it" }
             else { (status, detail) = Actuators.perform(a); if v == .confirm { e["confirmed"] = true } }
-            e["status"] = status; if !detail.isEmpty && a.kind != .type { e["detail"] = String(detail.prefix(120)) }
+            e["status"] = status; if !detail.isEmpty && a.kind != .type && !a.quiet { e["detail"] = String(detail.prefix(120)) }
             ActionLog.write(e); results.append(status)
             if idx < list.count - 1 && [.ui, .click, .menu].contains(a.kind) && status == "ok" { Thread.sleep(forTimeInterval: 0.3) }   // let the screen settle before the next step
             onLine("[\(a.tier)] \(a.kind.rawValue) \(v.rawValue)(\(why)) -> \(status)" + (detail.isEmpty ? "" : ": \(detail)"))

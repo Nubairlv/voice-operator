@@ -6,21 +6,25 @@ import ApplicationServices
 /// The app only ever runs FIXED script templates with escaped values; model output never becomes script text.
 enum ConnState: String { case connected = "Connected", needsPermission = "Needs permission", notRunning = "Open the app to check", notInstalled = "Not installed" }
 
-struct BrowserDef { let name: String; let bundle: String; let safari: Bool }
+struct ConnApp { let name: String; let bundle: String; var safari = false; var role = "browser" }
 struct TabInfo { let index: Int; let title: String; let url: String }
 
 enum Connectors {
-    static let browsers: [BrowserDef] = [
-        BrowserDef(name: "Brave Browser", bundle: "com.brave.Browser", safari: false), BrowserDef(name: "Google Chrome", bundle: "com.google.Chrome", safari: false),
-        BrowserDef(name: "Microsoft Edge", bundle: "com.microsoft.edgemac", safari: false), BrowserDef(name: "Arc", bundle: "company.thebrowser.Browser", safari: false),
-        BrowserDef(name: "Vivaldi", bundle: "com.vivaldi.Vivaldi", safari: false), BrowserDef(name: "Safari", bundle: "com.apple.Safari", safari: true)]
-    static func browser(named n: String) -> BrowserDef? { browsers.first { $0.name == n } }
-    static func installed(_ b: BrowserDef) -> Bool { NSWorkspace.shared.urlForApplication(withBundleIdentifier: b.bundle) != nil }
+    static let browsers: [ConnApp] = [
+        ConnApp(name: "Brave Browser", bundle: "com.brave.Browser", safari: false), ConnApp(name: "Google Chrome", bundle: "com.google.Chrome", safari: false),
+        ConnApp(name: "Microsoft Edge", bundle: "com.microsoft.edgemac", safari: false), ConnApp(name: "Arc", bundle: "company.thebrowser.Browser", safari: false),
+        ConnApp(name: "Vivaldi", bundle: "com.vivaldi.Vivaldi", safari: false), ConnApp(name: "Safari", bundle: "com.apple.Safari", safari: true)]
+    static let others: [ConnApp] = [ConnApp(name: "Finder", bundle: "com.apple.finder", role: "finder"), ConnApp(name: "Notes", bundle: "com.apple.Notes", role: "notes"), ConnApp(name: "Calendar", bundle: "com.apple.iCal", role: "calendar"),
+        ConnApp(name: "Music", bundle: "com.apple.Music", role: "music"), ConnApp(name: "Mail", bundle: "com.apple.mail", role: "mail")]
+    static func browser(named n: String) -> ConnApp? { browsers.first { $0.name == n } }
+    static func app(named n: String) -> ConnApp? { (browsers + others).first { $0.name == n } }
+    static func other(_ role: String) -> ConnApp? { others.first { $0.role == role } }
+    static func installed(_ b: ConnApp) -> Bool { NSWorkspace.shared.urlForApplication(withBundleIdentifier: b.bundle) != nil }
     static func running(_ bundle: String) -> Bool { !NSRunningApplication.runningApplications(withBundleIdentifier: bundle).isEmpty }
 
     // MARK: permission (macOS asks once per app; there is no way around that)
     private static var cache: [String: (Date, ConnState)] = [:]
-    static func state(_ b: BrowserDef, ask: Bool = false) -> ConnState {
+    static func state(_ b: ConnApp, ask: Bool = false) -> ConnState {
         if !ask, let c = cache[b.bundle], Date().timeIntervalSince(c.0) < 5 { return c.1 }
         let st: ConnState
         if !installed(b) { st = .notInstalled }
@@ -33,7 +37,7 @@ enum Connectors {
         cache[b.bundle] = (Date(), st); return st
     }
     /// Asks macOS to show its "allow control" prompt for this app (launches it quietly first if needed). Blocks until answered.
-    static func connect(_ b: BrowserDef) -> ConnState {
+    static func connect(_ b: ConnApp) -> ConnState {
         guard installed(b) else { return .notInstalled }
         if !running(b.bundle), let u = NSWorkspace.shared.urlForApplication(withBundleIdentifier: b.bundle) {
             let c = NSWorkspace.OpenConfiguration(); c.activates = false; c.hides = true; let sem = DispatchSemaphore(value: 0)
@@ -58,7 +62,7 @@ enum Connectors {
     }
 
     // MARK: browser verbs
-    static func tabs(_ b: BrowserDef) -> (active: Int, tabs: [TabInfo])? {
+    static func tabs(_ b: ConnApp) -> (active: Int, tabs: [TabInfo])? {
         let body = b.safari
             ? "set act to index of current tab of front window\n repeat with t in tabs of front window\n set i to i + 1\n set out to out & i & (character id 31) & (name of t) & (character id 31) & (URL of t) & (character id 30)\n end repeat"
             : "set act to active tab index of front window\n repeat with t in tabs of front window\n set i to i + 1\n set out to out & i & (character id 31) & (title of t) & (character id 31) & (URL of t) & (character id 30)\n end repeat"
@@ -69,7 +73,7 @@ enum Connectors {
             let f = rec.components(separatedBy: "\u{1F}"); guard f.count == 3, let i = Int(f[0]) else { return nil }; return TabInfo(index: i, title: f[1], url: f[2]) }
         return (Int(halves[0]) ?? 0, tabs)
     }
-    static func run(_ b: BrowserDef, verb: String, index: Int, url: String) -> (String, String) {
+    static func run(_ b: ConnApp, verb: String, index: Int, url: String) -> (String, String) {
         let n = b.name; var cmd: String
         switch verb {
         case "tab": cmd = b.safari ? "set current tab of front window to tab \(index) of front window" : "set active tab index of front window to \(index)"
@@ -96,6 +100,7 @@ enum Connectors {
     }
     /// Returns the connector action for phrases about the browser in front, or nil to let the screen-reading path handle it.
     static func plan(_ text: String, front: String) -> Action? {
+        if let a = planApps(text, front: front) { return a }
         guard let b = browser(named: front), state(b) == .connected else { return nil }
         let low = text.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: " .!?,")).replacingOccurrences(of: ",? please$", with: "", options: .regularExpression)
         func act(_ verb: String, index: Int = 0, url: String = "", why: String) -> Action { var a = Action(.connector); a.app = b.name; a.item = verb; a.x = index; a.text = url; a.label = why; a.tier = "connector"; return a }
@@ -128,7 +133,8 @@ enum Connectors {
 import SwiftUI
 struct AppsView: View {
     @State var tick = 0; @State var busy: String? = nil; @State var note = ""
-    var list: [BrowserDef] { Connectors.browsers.filter { Connectors.installed($0) } }
+    var list: [ConnApp] { (Connectors.browsers + Connectors.others).filter { Connectors.installed($0) } }
+    func what(_ b: ConnApp) -> String { ["browser": "read and switch tabs, open sites", "finder": "new window, new folder, move selection to Trash", "notes": "new note, find a note", "calendar": "what's on today / tomorrow, next event", "music": "play, pause, next, what's playing", "mail": "unread count, latest email, start a draft (never sends)"][b.role] ?? "" }
     var body: some View {
         ScrollView { VStack(alignment: .leading, spacing: 14) {
             Text("Apps").font(.title3.weight(.semibold))
@@ -136,23 +142,21 @@ struct AppsView: View {
                 .font(.callout).foregroundColor(.secondary)
             HStack { Button("Connect all") { connectAll() }.disabled(busy != nil); if busy != nil { ProgressView().controlSize(.small); Text("Waiting for you to answer the macOS prompt…").font(.caption).foregroundColor(.secondary) }; Spacer() }
             Text("macOS asks you once per app: “Voice Operator wants to control …”. Choose Allow. You can change it later in System Settings → Privacy & Security → Automation.").font(.caption).foregroundColor(.secondary)
-            Text("Browsers").font(.headline).padding(.top, 4)
             ForEach(list, id: \.bundle) { b in row(b) }
             if !note.isEmpty { Text(note).font(.caption).foregroundColor(.orange) }
-            Text("More apps (Finder, Notes, Calendar, Music, Mail) are planned.").font(.caption).foregroundColor(.secondary).padding(.top, 6)
         }.padding(20) }
         .id(tick).onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in if busy == nil { tick += 1 } }
     }
-    func row(_ b: BrowserDef) -> some View {
+    func row(_ b: ConnApp) -> some View {
         let st = Connectors.state(b)
         return HStack {
             Image(systemName: st == .connected ? "checkmark.circle.fill" : "circle.dashed").foregroundColor(st == .connected ? .green : .secondary)
-            VStack(alignment: .leading, spacing: 2) { Text(b.name).fontWeight(.medium); Text(st == .connected ? "Connected — controlled directly" : st == .needsPermission ? "Needs your permission" : "Open \(b.name) once, then press Connect").font(.caption).foregroundColor(.secondary) }
+            VStack(alignment: .leading, spacing: 2) { Text(b.name).fontWeight(.medium); Text(st == .connected ? "Connected · \(what(b))" : st == .needsPermission ? "Needs your permission · \(what(b))" : "Open \(b.name) once, then press Connect").font(.caption).foregroundColor(.secondary) }
             Spacer()
             if st != .connected { Button("Connect") { connect([b]) }.disabled(busy != nil) }
         }.padding(10).background(Color.primary.opacity(0.05)).cornerRadius(10)
     }
-    func connect(_ bs: [BrowserDef]) {
+    func connect(_ bs: [ConnApp]) {
         busy = bs.first?.name; note = ""
         DispatchQueue.global().async {
             var denied: [String] = []

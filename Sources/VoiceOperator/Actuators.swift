@@ -88,8 +88,8 @@ enum Actuators {
             guard let r = NSWorkspace.shared.runningApplications.first(where: { ($0.localizedName ?? "").lowercased() == n }) else { return ("error", "not running") }
             return r.terminate() ? ("ok", a.name) : ("error", "terminate refused")
         case .connector:
-            guard let b = Connectors.browser(named: a.app) else { return ("error", "unknown app") }
-            return Connectors.run(b, verb: a.item, index: a.x, url: a.text)
+            guard let b = Connectors.app(named: a.app) else { return ("error", "unknown app") }
+            return b.role == "browser" ? Connectors.run(b, verb: a.item, index: a.x, url: a.text) : Connectors.runApp(b, a)
         case .openURL:
             guard let u = URL(string: a.text) else { return ("error", "bad address") }
             guard let app = NSWorkspace.shared.frontmostApplication?.bundleURL, browsers.contains(frontApp()) else { return NSWorkspace.shared.open(u) ? ("ok", (u.host ?? "site") + " (default browser)") : ("error", "could not open") }
